@@ -97,6 +97,11 @@ window.KOD_ICI_FIREBASE_AYARLARI = {
             kokDugum: kodIciKokBasligi || '',
             firebaseConfig: { ...kodIciFirebaseBilgileri }
         };
+        // Görsel arayüz tercihleri cihaz bazlıdır; eski ayar dosyalarıyla geriye dönük uyumludur.
+        savedSettings.vurguRengi = /^#[0-9a-fA-F]{6}$/.test(savedSettings.vurguRengi || '') ? savedSettings.vurguRengi : '#10b981';
+        savedSettings.arayuzYaziBoyutu = ['small','normal','large'].includes(savedSettings.arayuzYaziBoyutu) ? savedSettings.arayuzYaziBoyutu : 'normal';
+        savedSettings.arayuzKose = ['sharp','soft','round'].includes(savedSettings.arayuzKose) ? savedSettings.arayuzKose : 'soft';
+        savedSettings.arayuzGolge = savedSettings.arayuzGolge !== false;
         // Kod içi bilgiler yalnızca yerel formda geçerli bir kayıt yoksa varsayılan olarak kullanılır.
         if (firebaseFormuTemizlendi) {
             savedSettings.firebaseConfig = {};
@@ -2003,6 +2008,26 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
 <option value="royal">Kraliyet Mavisi (Mavi / Altın)</option>
 <option value="mono">Siyah-Beyaz (Monokrom)</option>
 </select>
+</div>
+<div class="border-t border-slate-700 pt-3 space-y-3">
+<div>
+<label for="setting-theme-accent" class="block text-xs text-slate-400 mb-1 font-medium">Vurgu Rengi</label>
+<div class="flex items-center gap-3"><input id="setting-theme-accent" type="color" value="#10b981" class="h-10 w-14 rounded cursor-pointer bg-transparent border-0" onchange="arayuzTercihiniDegistir('vurguRengi',this.value)"><span class="text-xs text-slate-400">Buton ve seçili alanların ana rengi</span></div>
+</div>
+<div>
+<label for="setting-ui-font" class="block text-xs text-slate-400 mb-1 font-medium">Genel Yazı Boyutu</label>
+<select id="setting-ui-font" class="theme-input w-full rounded p-2 text-xs" onchange="arayuzTercihiniDegistir('arayuzYaziBoyutu',this.value)"><option value="small">Küçük</option><option value="normal">Normal</option><option value="large">Büyük</option></select>
+</div>
+<div>
+<label for="setting-ui-radius" class="block text-xs text-slate-400 mb-1 font-medium">Köşe Tasarımı</label>
+<select id="setting-ui-radius" class="theme-input w-full rounded p-2 text-xs" onchange="arayuzTercihiniDegistir('arayuzKose',this.value)"><option value="sharp">Keskin</option><option value="soft">Hafif yuvarlak</option><option value="round">Yuvarlak</option></select>
+</div>
+<label class="flex items-center justify-between rounded border border-slate-700 p-3 text-xs font-semibold"><span><i class="fa-solid fa-layer-group mr-2"></i>Kart Gölgesi</span><input id="setting-ui-shadow" type="checkbox" class="w-4 h-4" onchange="arayuzTercihiniDegistir('arayuzGolge',this.checked)"></label>
+<div class="rounded-lg border border-slate-700 p-3 space-y-2" id="theme-live-preview">
+<div class="text-xs font-bold">Canlı Önizleme</div>
+<div class="rounded-md p-3 border" id="theme-preview-card"><div class="text-sm font-semibold">Örnek ürün</div><div class="text-xs opacity-70 mb-2">Adet: 2 · 150,00 ₺</div><button type="button" id="theme-preview-button" class="px-3 py-2 text-xs font-bold text-white rounded-md">SATIŞI TAMAMLA</button></div>
+<p class="text-[10px] text-slate-400">Değişiklikler anında uygulanır ve bu cihazda saklanır.</p>
+</div>
 </div>
 </div>
 </div><div class="theme-card bg-slate-900 p-4 rounded-lg border border-slate-800 space-y-3 shadow-lg">
@@ -4478,6 +4503,54 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 if (goster) container.classList.remove('hidden');
                 else container.classList.add('hidden');
             }
+        }
+
+        function arayuzTercihiniDegistir(alan, deger) {
+            const izinli = {
+                vurguRengi: v => /^#[0-9a-fA-F]{6}$/.test(String(v)),
+                arayuzYaziBoyutu: v => ['small','normal','large'].includes(v),
+                arayuzKose: v => ['sharp','soft','round'].includes(v),
+                arayuzGolge: v => typeof v === 'boolean'
+            };
+            if (!izinli[alan] || !izinli[alan](deger)) return;
+            sistemAyarlari[alan] = deger;
+            arayuzTercihleriniUygula();
+            sistemAyarlariKaydet();
+        }
+
+        function arayuzTercihleriniUygula() {
+            const body = document.getElementById('app-body');
+            if (!body) return;
+            const accent = /^#[0-9a-fA-F]{6}$/.test(sistemAyarlari.vurguRengi || '') ? sistemAyarlari.vurguRengi : '#10b981';
+            const font = ['small','normal','large'].includes(sistemAyarlari.arayuzYaziBoyutu) ? sistemAyarlari.arayuzYaziBoyutu : 'normal';
+            const radius = { sharp:'3px', soft:'9px', round:'16px' }[sistemAyarlari.arayuzKose] || '9px';
+            const shadow = sistemAyarlari.arayuzGolge !== false;
+            body.style.setProperty('--pos-accent', accent);
+            body.style.setProperty('--pos-radius', radius);
+            body.setAttribute('data-ui-font', font);
+            let style = document.getElementById('pos-custom-ui-style');
+            if (!style) { style = document.createElement('style'); style.id = 'pos-custom-ui-style'; document.head.appendChild(style); }
+            style.textContent = `
+                #app-body .theme-card,#app-body .theme-input,#app-body .theme-btn-theme,#app-body .theme-btn-alt { border-radius:${radius} !important; }
+                #app-body .theme-card { box-shadow:${shadow ? '0 4px 14px rgba(0,0,0,.14)' : 'none'} !important; }
+                #app-body .theme-btn-theme,#app-body #theme-preview-button { background:${accent} !important; border-color:${accent} !important; color:#fff !important; }
+                #app-body #app-nav button.bg-emerald-600,#app-body #category-container button.bg-emerald-600 { background:${accent} !important; border-color:${accent} !important; }
+                #app-body[data-ui-font="small"] .text-xs { font-size:.68rem !important; }
+                #app-body[data-ui-font="small"] .text-sm { font-size:.78rem !important; }
+                #app-body[data-ui-font="large"] .text-xs { font-size:.82rem !important; }
+                #app-body[data-ui-font="large"] .text-sm { font-size:1rem !important; }
+                #app-body[data-ui-font="large"] .text-base { font-size:1.12rem !important; }
+            `;
+            const accentInput = document.getElementById('setting-theme-accent');
+            const fontSelect = document.getElementById('setting-ui-font');
+            const radiusSelect = document.getElementById('setting-ui-radius');
+            const shadowToggle = document.getElementById('setting-ui-shadow');
+            if (accentInput) accentInput.value = accent;
+            if (fontSelect) fontSelect.value = font;
+            if (radiusSelect) radiusSelect.value = sistemAyarlari.arayuzKose || 'soft';
+            if (shadowToggle) shadowToggle.checked = shadow;
+            const preview = document.getElementById('theme-preview-card');
+            if (preview) { preview.style.borderRadius = radius; preview.style.boxShadow = shadow ? '0 4px 14px rgba(0,0,0,.18)' : 'none'; preview.style.borderColor = accent; }
         }
 
         const temaListesi = ['dark', 'light', 'midnight', 'emerald', 'purple', 'sunset', 'cyberpunk', 'crimson', 'arctic', 'coffee', 'ocean', 'forest', 'rose', 'lavender', 'sand', 'slate', 'mint', 'cherry', 'royal', 'mono'];
@@ -12557,6 +12630,7 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
         temaUygula = function() {
             orijinalTemaUygula();
             temaStilleriniGuncelle();
+            arayuzTercihleriniUygula();
         };
         
         window.addEventListener('DOMContentLoaded', () => {

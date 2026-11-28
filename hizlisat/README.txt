@@ -181,3 +181,13 @@ EK GÜNCELLEME - ÜRÜN KARTINDA MANUEL KDV ORANI
 - Yerel bekleyen aktarım kuyruğundaki veri grubu sayısı durum göstergesinde gösterilir.
 - Bağlantı kurulduğunda ve ilk bulut okuması başarılı olup bekleyen kuyruk boşaldığında “Senkronize edildi” görünür.
 - Gösterge gerçek Firebase bağlantı bilgisini Realtime Database .info/connected üzerinden izler.
+
+TEMA VE ARAYÜZ KİŞİSELLEŞTİRME GÜNCELLEMESİ (v49)
+- Mevcut 20 hazır tema korunmuştur.
+- Görsel Tema Tercihi alanına özel vurgu rengi, genel yazı boyutu, köşe tasarımı ve kart gölgesi seçenekleri eklenmiştir.
+- Canlı önizleme, seçimler değiştikçe güncellenir.
+- Tercihler cihazın yerel sistem ayarlarında saklanır; tema kişiselleştirmesi Firebase ortak ayar senkronizasyonunu tetiklemez.
+- Fiş tasarımı ve fiş yazdırma görünümü bu arayüz tercihlerinden bağımsız bırakılmıştır.
+- Service Worker önbellek sürümü v49 olarak güncellenmiştir.
+- Sözdizimi kontrolü: 18 inline script bloğu kontrol edildi; JavaScript hatası ve yinelenen HTML kimliği bulunmadı.
+- Gerçek cihaz ve tüm ekranlarda görsel regresyon testi yapılmamıştır.
