@@ -379,6 +379,13 @@ button:not(:disabled):active { transform: translateY(1px); }
 .theme-table-header th { letter-spacing: .035em; }
 #section-products .theme-card,#section-history .theme-card,#section-debtors .theme-card { border-radius: 6px !important; }
 
+        /* Ürün ekle/düzenle penceresinde mobil dikey kaydırma */
+        #modal-product { overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; align-items: center; }
+        #modal-product > .theme-card { max-height: calc(100dvh - 24px); min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+        #modal-product #form-product { min-height: 0; flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding-right: 3px; }
+        #modal-product #form-product > div:last-child { position: sticky; bottom: 0; background: inherit; padding-bottom: max(4px, env(safe-area-inset-bottom)); }
+        @media (max-width: 640px) { #modal-product { align-items: flex-start; padding: 8px !important; } #modal-product > .theme-card { width: 100%; max-height: calc(100dvh - 16px); padding: 14px !important; } }
+
         /* Ek 10 tema: arka plan, paneller ve alanlar birlikte uyum sağlar. */
         body[data-theme="ocean"] .theme-card, body[data-theme="ocean"] .theme-header { background-color:#083344 !important; border-color:#155e75 !important; }
         body[data-theme="ocean"] .theme-input { background-color:#164e63 !important; border-color:#0e7490 !important; color:#ecfeff !important; }
@@ -1656,6 +1663,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
 <th class="p-3">Ürün Adı</th>
 <th class="p-3">Barkod</th>
 <th class="p-3">Kategori</th>
+<th class="p-3 text-center">KDV</th>
 <th class="p-3 text-right">Alış</th>
 <th class="p-3 text-right">Satış</th>
 <th class="p-3 text-right">Birim Kâr</th>
@@ -1985,7 +1993,14 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
 <h3 class="text-xs md:text-sm font-bold border-b border-slate-800 pb-2.5 flex items-center gap-2 tracking-tight">Görsel Tema Tercihi</h3>
 <div class="space-y-3">
 <div>
-<label class="block text-xs text-slate-400 mb-1 font-medium">Sistem Teması Seçin (20 Farklı Tema)</label>
+<label class="block text-xs text-slate-400 mb-2 font-medium">Öne Çıkan Temalar</label>
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3" id="featured-theme-presets">
+<button type="button" onclick="oneCikanTemaUygula('dark')" class="theme-preset rounded-lg border border-slate-600 p-2 text-left hover:border-emerald-400 transition" data-theme-preset="dark"><span class="block h-7 rounded mb-1.5" style="background:linear-gradient(135deg,#0f172a,#334155)"></span><span class="text-[11px] font-bold">Gece Lacivert</span></button>
+<button type="button" onclick="oneCikanTemaUygula('light')" class="theme-preset rounded-lg border border-slate-600 p-2 text-left hover:border-emerald-400 transition" data-theme-preset="light"><span class="block h-7 rounded mb-1.5 border" style="background:linear-gradient(135deg,#fff,#cbd5e1)"></span><span class="text-[11px] font-bold">Açık Modern</span></button>
+<button type="button" onclick="oneCikanTemaUygula('emerald')" class="theme-preset rounded-lg border border-slate-600 p-2 text-left hover:border-emerald-400 transition" data-theme-preset="emerald"><span class="block h-7 rounded mb-1.5" style="background:linear-gradient(135deg,#052e16,#10b981)"></span><span class="text-[11px] font-bold">Zümrüt Yeşili</span></button>
+<button type="button" onclick="oneCikanTemaUygula('purple')" class="theme-preset rounded-lg border border-slate-600 p-2 text-left hover:border-emerald-400 transition" data-theme-preset="purple"><span class="block h-7 rounded mb-1.5" style="background:linear-gradient(135deg,#1e1b4b,#9333ea)"></span><span class="text-[11px] font-bold">Asil Mor</span></button>
+</div>
+<label class="block text-xs text-slate-400 mb-1 font-medium">Tüm Sistem Temaları (20 seçenek)</label>
 <label class="flex items-center justify-between rounded border border-slate-800 bg-slate-950 p-3 text-xs font-semibold"><span><i class="fa-solid fa-moon mr-2 text-indigo-400"></i>Karanlık Mod</span><input class="w-4 h-4 accent-indigo-500" id="setting-dark-mode-toggle" onchange="karanlikModuDegistir(this.checked)" type="checkbox"/></label><select class="theme-input w-full bg-slate-950 border border-slate-800 rounded p-2.5 text-xs md:text-sm focus:outline-none focus:border-amber-500 transition cursor-pointer" id="setting-theme-select" onchange="temaSecimindenDegistir(this)">
 <option value="dark">Koyu / Modern (Koyu Gri)</option>
 <option value="light">Açık / Ferah (Beyaz / Gri)</option>
@@ -2892,9 +2907,29 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
             })).filter(u => u.name);
         }
 
-        let sistemKullanicilari = kullanicilariDiziyeCevir(yerelKayitOku('pos_system_users_v4', [
-            { id: 'u1', name: 'Admin', pass: '1234', role: 'Yönetici' }
-        ]));
+        // Çevrimdışı giriş için son başarılı kullanıcı kopyasını ayrı anahtarda da sakla.
+        // Ana anahtar boş/bozuksa yedek önbellek kullanılır.
+        const yerelKullaniciIlkKaydi = yerelKayitOku('pos_system_users_v4', null);
+        const yedekKullaniciIlkKaydi = yerelKayitOku('pos_system_users_offline_cache_v1', null);
+        let sistemKullanicilari = kullanicilariDiziyeCevir(
+            Array.isArray(yerelKullaniciIlkKaydi) || (yerelKullaniciIlkKaydi && typeof yerelKullaniciIlkKaydi === 'object')
+                ? yerelKullaniciIlkKaydi
+                : (yedekKullaniciIlkKaydi || [])
+        );
+        function kullaniciOnbelleginiSakla(liste = sistemKullanicilari) {
+            const temiz = kullanicilariDiziyeCevir(liste);
+            if (!temiz.length) return false;
+            try {
+                const veri = JSON.stringify(temiz);
+                localStorage.setItem('pos_system_users_v4', veri);
+                localStorage.setItem('pos_system_users_offline_cache_v1', veri);
+                return true;
+            } catch (hata) {
+                console.warn('Çevrimdışı kullanıcı önbelleği kaydedilemedi:', hata);
+                return false;
+            }
+        }
+        if (sistemKullanicilari.length) kullaniciOnbelleginiSakla(sistemKullanicilari);
         let aktifKullaniciAdi = 'Admin';
         // Dönem listesi kullanıcılar gibi çevrimdışı da açılabilsin diye iki yerel anahtarda tutulur.
         // Eski pos_periods_v1 yoksa yedek çevrimdışı önbellek kullanılır.
@@ -3275,7 +3310,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                         const kullaniciListesi = kullanicilariDiziyeCevir(veri);
                         if (kullaniciListesi.length) {
                             sistemKullanicilari = kullaniciListesi;
-                            try { localStorage.setItem('pos_system_users_v4', JSON.stringify(sistemKullanicilari)); } catch (_) {}
+                            try { kullaniciOnbelleginiSakla(sistemKullanicilari); } catch (_) {}
                             buluttanVeriAlindi = true;
                         }
                     } else if (Array.isArray(veri)) {
@@ -3441,7 +3476,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
             // Kullanıcı listesi boş/bozulmuşsa varsayılan yerel yönetici hesabını oluştur.
             if (!sistemKullanicilari.length) {
                 sistemKullanicilari = [{ id: 'u1', name: 'Admin', pass: '1234', role: 'Yönetici' }];
-                try { localStorage.setItem('pos_system_users_v4', JSON.stringify(sistemKullanicilari)); } catch (_) {}
+                try { kullaniciOnbelleginiSakla(sistemKullanicilari); } catch (_) {}
             }
             // Giriş ekranı boş bir kullanıcı alanıyla açılmasın; kullanıcı isterse listeden değiştirebilir.
             const girisKullaniciAlani = document.getElementById('auth-username');
@@ -3449,7 +3484,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 const adminHesabi = sistemKullanicilari.find(u => String(u.name || '').trim().toLocaleLowerCase('tr-TR') === 'admin');
                 girisKullaniciAlani.value = adminHesabi ? adminHesabi.name : sistemKullanicilari[0].name;
             }
-            try { localStorage.setItem('pos_system_users_v4', JSON.stringify(sistemKullanicilari)); } catch (_) {}
+            try { kullaniciOnbelleginiSakla(sistemKullanicilari); } catch (_) {}
             durumuKaydet();
 
             donemSecenekleriniGuncelle();
@@ -4555,6 +4590,21 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
 
         const temaListesi = ['dark', 'light', 'midnight', 'emerald', 'purple', 'sunset', 'cyberpunk', 'crimson', 'arctic', 'coffee', 'ocean', 'forest', 'rose', 'lavender', 'sand', 'slate', 'mint', 'cherry', 'royal', 'mono'];
 
+        function oneCikanTemaUygula(tema) {
+            const select = document.getElementById('setting-theme-select');
+            if (!temaListesi.includes(tema)) return;
+            if (select) select.value = tema;
+            sistemAyarlari.tema = tema;
+            sistemAyarlariKaydet();
+            temaUygula();
+            document.querySelectorAll('[data-theme-preset]').forEach(btn => {
+                const active = btn.dataset.themePreset === tema;
+                btn.classList.toggle('ring-2', active);
+                btn.classList.toggle('ring-emerald-500', active);
+                btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+        }
+
         function temaSecimindenDegistir(el) {
             sistemAyarlari.tema = el.value;
             sistemAyarlariKaydet();
@@ -4660,22 +4710,18 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 const veri = snap.exists() ? snap.val() : null;
                 const kullaniciListesi = kullanicilariDiziyeCevir(veri);
                 if (kullaniciListesi.length) {
-                    // Bulutta kullanıcılar bulunsa bile yereldeki varsayılan Admin hesabı
-                    // bulutta yoksa listeye eklenir. Önceki sürümde bulut listesi yerel
-                    // listeyi tamamen ezdiği için Admin aktarılmadan kaybolabiliyordu.
+                    // Firebase listesi eksik/filtrelenmiş olsa bile daha önce bu cihazda
+                    // doğrulanmış kullanıcıları kaybetme. Aynı kullanıcıda bulut kaydı önceliklidir.
                     const normalizeAd = v => String(v ?? '').trim().toLocaleLowerCase('tr-TR');
                     const yerelListe = kullanicilariDiziyeCevir(sistemKullanicilari);
-                    const yerelAdmin = yerelListe.find(u => normalizeAd(u.name) === 'admin' ||
-                        ['admin', 'yönetici', 'yonetici'].includes(normalizeAd(u.role)));
-                    const buluttaAdminVar = kullaniciListesi.some(u => normalizeAd(u.name) === 'admin' ||
-                        ['admin', 'yönetici', 'yonetici'].includes(normalizeAd(u.role)));
-                    if (yerelAdmin && !buluttaAdminVar) {
-                        kullaniciListesi.push(yerelAdmin);
-                        await window.dbSet(window.dbRef(window.database, `${kok}/sistem_kullanicilari`), kullaniciListesi);
-                        console.info('Yerel Admin hesabı Firebase kullanıcı listesine eklendi.');
-                    }
-                    sistemKullanicilari = kullaniciListesi;
-                    try { localStorage.setItem('pos_system_users_v4', JSON.stringify(sistemKullanicilari)); } catch (_) {}
+                    const birlesik = [...kullaniciListesi];
+                    const bulutAdlari = new Set(birlesik.map(u => normalizeAd(u.name)));
+                    yerelListe.forEach(yerel => {
+                        const ad = normalizeAd(yerel.name);
+                        if (ad && !bulutAdlari.has(ad)) birlesik.push(yerel);
+                    });
+                    sistemKullanicilari = birlesik;
+                    kullaniciOnbelleginiSakla(sistemKullanicilari);
                     girisDropdownKullanicilariniGoster();
                     return true;
                 }
@@ -4685,7 +4731,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 if (yerelKullanicilar.length && window.dbSet) {
                     await window.dbSet(window.dbRef(window.database, `${kok}/sistem_kullanicilari`), yerelKullanicilar);
                     sistemKullanicilari = yerelKullanicilar;
-                    try { localStorage.setItem('pos_system_users_v4', JSON.stringify(sistemKullanicilari)); } catch (_) {}
+                    try { kullaniciOnbelleginiSakla(sistemKullanicilari); } catch (_) {}
                     girisDropdownKullanicilariniGoster();
                     console.info('Yerel kullanıcılar (Yönetici dahil) Firebase’e ilk kez kaydedildi.');
                     return true;
@@ -4747,7 +4793,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 try { temaUygula(); } catch (hata) { console.warn(hata); }
                 try { donemSecenekleriniGuncelle(); } catch (hata) { console.warn(hata); }
                 // Kullanıcı listesini ve mevcut kullanıcı doğrulama verisini bu cihazda güncel tut.
-                try { localStorage.setItem('pos_system_users_v4', JSON.stringify(kullaniciKayitlari)); } catch (hata) { console.warn('Kullanıcı önbelleği kaydedilemedi:', hata); }
+                try { kullaniciOnbelleginiSakla(kullaniciKayitlari); } catch (hata) { console.warn('Kullanıcı önbelleği kaydedilemedi:', hata); }
                 try { durumuKaydet(); } catch (hata) { console.warn('Yerel durum kaydedilemedi:', hata); }
                 try { if (aktifDonemId) sessionStorage.setItem('pos_current_period', aktifDonemId); } catch (_) {}
                 try { sessionStorage.setItem('pos_current_user', aktifKullaniciAdi); } catch (_) {}
@@ -9987,7 +10033,7 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
             });
 
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="14" class="p-8 text-center opacity-70 text-xs">Stok verisi bulunamadı.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="15" class="p-8 text-center opacity-70 text-xs">Stok verisi bulunamadı.</td></tr>`;
                 const oldPager = document.getElementById('product-management-pagination');
                 if (oldPager) oldPager.innerHTML = '<span>0 ürün</span>';
                 const selectAll = document.getElementById('products-select-all');
@@ -10025,6 +10071,7 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
                     <td class="p-3 font-semibold tracking-tight">${htmlGuvenli(p.name)}</td>
                     <td class="p-3 font-mono text-xs opacity-70">${htmlGuvenli(p.barcode)}</td>
                     <td class="p-3 text-xs"><span class="${catBg} px-2 py-0.5 rounded border font-medium">${htmlGuvenli(p.category)}</span></td>
+                    <td class="p-3 text-center"><span class="inline-flex rounded px-2 py-1 border text-[10px] font-bold ${isLight ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-emerald-950/40 border-emerald-800/60 text-emerald-300'}">%${(Number.isFinite(Number(p.vatRate)) && Number(p.vatRate) >= 0 && Number(p.vatRate) <= 100 ? Number(p.vatRate) : 20).toLocaleString('tr-TR', { maximumFractionDigits: 2 })}</span></td>
                     <td class="p-3 text-right font-mono">₺${Number(p.costPrice ?? p.alisFiyati ?? 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                     <td class="p-3 text-right font-mono text-emerald-700 dark:text-emerald-400 font-bold">₺${Number(p.price || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                     <td class="p-3 text-right font-mono text-amber-600 dark:text-amber-400 font-semibold">₺${(Number(p.price || 0)-Number(p.costPrice ?? p.alisFiyati ?? 0)).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>\n                    <td class="p-3 text-right font-mono text-emerald-700 dark:text-emerald-400 font-bold">₺${totalProfit.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
