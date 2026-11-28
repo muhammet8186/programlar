@@ -1708,15 +1708,15 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
 <h3 class="text-xs md:text-sm font-bold tracking-tight" id="cash-movement-title">Satış Kasası Hareketleri</h3>
 <div class="flex flex-col sm:flex-row gap-2 sm:items-center">
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:w-[min(100%,34rem)]">
-<input class="theme-input w-full bg-slate-950 border border-slate-700 rounded-md px-2.5 py-2 text-xs" id="cash-filter-search" oninput="kasaEkraniniGuncelle()" placeholder="Açıklama, işlem veya kullanıcı ara..." type="search"/>
-<select aria-label="Kasa hareket türü filtresi" class="theme-input w-full bg-slate-950 border border-slate-700 rounded-md px-2.5 py-2 text-xs" id="cash-filter-type" onchange="kasaEkraniniGuncelle()"><option value="">Tüm hareket türleri</option><option value="Nakit">Nakit satış</option><option value="Kredi Kartı">Kredi kartı</option><option value="Veresiye">Veresiye / tahsilat</option><option value="Gelir">Gelir</option><option value="Gider">Gider</option><option value="Borç">Borç</option><option value="Alacak">Alacak</option><option value="Alışveriş Kartı">Alışveriş kartı yükleme</option></select>
+<input class="theme-input w-full bg-slate-950 border border-slate-700 rounded-md px-2.5 py-2 text-xs" id="cash-filter-search" oninput="kasaFiltreDegisti()" placeholder="Açıklama, işlem veya kullanıcı ara..." type="search"/>
+<select aria-label="Kasa hareket türü filtresi" class="theme-input w-full bg-slate-950 border border-slate-700 rounded-md px-2.5 py-2 text-xs" id="cash-filter-type" onchange="kasaFiltreDegisti()"><option value="">Tüm hareket türleri</option><option value="Nakit">Nakit satış</option><option value="Kredi Kartı">Kredi kartı</option><option value="Veresiye">Veresiye / tahsilat</option><option value="Gelir">Gelir</option><option value="Gider">Gider</option><option value="Borç">Borç</option><option value="Alacak">Alacak</option><option value="Alışveriş Kartı">Alışveriş kartı yükleme</option></select>
 <div class="hidden sm:col-span-2 grid grid-cols-2 gap-2" data-cash-view="manual">
-<label class="text-[10px] text-slate-400">Başlangıç tarihi<input aria-label="Manuel kasa başlangıç tarihi" class="theme-input mt-1 w-full bg-slate-950 border border-slate-700 rounded-md px-2.5 py-2 text-xs" id="cash-filter-date-from" onchange="kasaEkraniniGuncelle()" type="date"/></label>
-<label class="text-[10px] text-slate-400">Bitiş tarihi<input aria-label="Manuel kasa bitiş tarihi" class="theme-input mt-1 w-full bg-slate-950 border border-slate-700 rounded-md px-2.5 py-2 text-xs" id="cash-filter-date-to" onchange="kasaEkraniniGuncelle()" type="date"/></label>
+<label class="text-[10px] text-slate-400">Başlangıç tarihi<input aria-label="Manuel kasa başlangıç tarihi" class="theme-input mt-1 w-full bg-slate-950 border border-slate-700 rounded-md px-2.5 py-2 text-xs" id="cash-filter-date-from" onchange="kasaFiltreDegisti()" type="date"/></label>
+<label class="text-[10px] text-slate-400">Bitiş tarihi<input aria-label="Manuel kasa bitiş tarihi" class="theme-input mt-1 w-full bg-slate-950 border border-slate-700 rounded-md px-2.5 py-2 text-xs" id="cash-filter-date-to" onchange="kasaFiltreDegisti()" type="date"/></label>
 </div>
 <div class="hidden sm:col-span-2 grid grid-cols-2 gap-2" data-cash-view="sales">
-<label class="text-[10px] text-slate-500">Satış başlangıç tarihi<input aria-label="Satış kasası başlangıç tarihi" class="theme-input mt-1 w-full border rounded-md px-2.5 py-2 text-xs" id="sales-cash-date-from" onchange="kasaEkraniniGuncelle()" type="date"/></label>
-<label class="text-[10px] text-slate-500">Satış bitiş tarihi<input aria-label="Satış kasası bitiş tarihi" class="theme-input mt-1 w-full border rounded-md px-2.5 py-2 text-xs" id="sales-cash-date-to" onchange="kasaEkraniniGuncelle()" type="date"/></label>
+<label class="text-[10px] text-slate-500">Satış başlangıç tarihi<input aria-label="Satış kasası başlangıç tarihi" class="theme-input mt-1 w-full border rounded-md px-2.5 py-2 text-xs" id="sales-cash-date-from" onchange="kasaFiltreDegisti()" type="date"/></label>
+<label class="text-[10px] text-slate-500">Satış bitiş tarihi<input aria-label="Satış kasası bitiş tarihi" class="theme-input mt-1 w-full border rounded-md px-2.5 py-2 text-xs" id="sales-cash-date-to" onchange="kasaFiltreDegisti()" type="date"/></label>
 </div>
 </div>
 <button class="bg-blue-600 hover:bg-blue-500 text-white text-xs px-3 py-2 rounded shadow font-medium flex items-center justify-center gap-1" data-cash-view="sales" onclick="kasaHareketleriExcelAktar('sales')" type="button"><i class="fa-solid fa-file-excel"></i> Satış Kasası Excel</button>
@@ -1735,6 +1735,19 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
 </thead>
 <tbody class="divide-y divide-slate-800" id="cash-movement-table"></tbody>
 </table>
+</div>
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-t border-slate-700/60 pt-3 mt-2 text-xs" id="cash-pagination">
+<div class="flex flex-wrap items-center gap-2">
+<span class="opacity-70" id="cash-movement-count">0 hareket</span>
+<label class="flex items-center gap-2 opacity-80">Sayfa başına
+<select id="cash-page-size" class="theme-input bg-slate-950 border border-slate-700 rounded px-2 py-1" onchange="kasaSayfaBoyutuDegisti()"><option value="50" selected>50</option><option value="100">100</option><option value="250">250</option></select>
+</label>
+</div>
+<div class="flex items-center justify-between sm:justify-end gap-2">
+<span id="cash-page-info" class="opacity-70">Sayfa 1 / 1</span>
+<button type="button" id="cash-page-prev" onclick="kasaHareketSayfasiniDegistir(-1)" class="px-3 py-1.5 rounded border border-slate-600 disabled:opacity-30 disabled:cursor-not-allowed">Önceki</button>
+<button type="button" id="cash-page-next" onclick="kasaHareketSayfasiniDegistir(1)" class="px-3 py-1.5 rounded border border-slate-600 disabled:opacity-30 disabled:cursor-not-allowed">Sonraki</button>
+</div>
 </div>
 </div>
 </section>
@@ -9816,6 +9829,18 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
             });
         }
 
+        // Kasa hareketleri sayfalama durumu; kayıtların kendisine dokunmaz.
+        let kasaHareketSayfa = 1;
+        function kasaFiltreDegisti() { kasaHareketSayfa = 1; kasaEkraniniGuncelle(); }
+        function kasaSayfaBoyutuDegisti() { kasaHareketSayfa = 1; kasaEkraniniGuncelle(); }
+        function kasaHareketSayfasiniDegistir(delta) {
+            const size = Math.max(1, Number(document.getElementById('cash-page-size')?.value) || 50);
+            const count = Number(document.getElementById('cash-movement-count')?.dataset.total || 0);
+            const pages = Math.max(1, Math.ceil(count / size));
+            kasaHareketSayfa = Math.min(pages, Math.max(1, kasaHareketSayfa + Number(delta || 0)));
+            kasaEkraniniGuncelle();
+        }
+
         function kasaEkraniniGuncelle() {
             kasaHesaplariniCiz();
             // Kasa tutarlarını hem sayı hem de Türkçe biçimli metin kayıtlarından güvenli oku.
@@ -9949,6 +9974,14 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
 
             if (!kasaHareketleri || kasaHareketleri.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="4" class="p-6 text-center opacity-70">Kasa hareketi yok.</td></tr>`;
+                const countEl = document.getElementById('cash-movement-count');
+                const pageInfoEl = document.getElementById('cash-page-info');
+                if (countEl) { countEl.dataset.total = '0'; countEl.textContent = '0 hareket'; }
+                if (pageInfoEl) pageInfoEl.textContent = 'Sayfa 1 / 1';
+                const prevButton = document.getElementById('cash-page-prev');
+                const nextButton = document.getElementById('cash-page-next');
+                if (prevButton) prevButton.disabled = true;
+                if (nextButton) nextButton.disabled = true;
                 return;
             }
 
@@ -9989,11 +10022,31 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
                     ? `${dateFrom || 'Başlangıç yok'} – ${dateTo || 'Bitiş yok'} arasındaki, mevcut metin ve işlem türü filtrelerine uyan hareketler`
                     : 'Tüm satış kasası hareketlerinin toplamı';
             }
-            if (indexedMovements.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" class="p-6 text-center opacity-70">${aktifKasaAltBolumu === 'manual' ? 'Manuel kasa hareketi yok.' : 'Satış kasası hareketi yok.'}</td></tr>`;
+            const pageSizeEl = document.getElementById('cash-page-size');
+            const pageSize = Math.max(1, Number(pageSizeEl?.value) || 50);
+            const totalFiltered = indexedMovements.length;
+            const totalPages = Math.max(1, Math.ceil(totalFiltered / pageSize));
+            kasaHareketSayfa = Math.min(totalPages, Math.max(1, kasaHareketSayfa));
+            const startIndex = (kasaHareketSayfa - 1) * pageSize;
+            const pageMovements = indexedMovements.slice(startIndex, startIndex + pageSize);
+            const countEl = document.getElementById('cash-movement-count');
+            const pageInfoEl = document.getElementById('cash-page-info');
+            const prevButton = document.getElementById('cash-page-prev');
+            const nextButton = document.getElementById('cash-page-next');
+            if (countEl) {
+                countEl.dataset.total = String(totalFiltered);
+                countEl.textContent = totalFiltered
+                    ? `${startIndex + 1}–${Math.min(startIndex + pageSize, totalFiltered)} / ${totalFiltered} hareket`
+                    : '0 hareket';
+            }
+            if (pageInfoEl) pageInfoEl.textContent = `Sayfa ${kasaHareketSayfa} / ${totalPages}`;
+            if (prevButton) prevButton.disabled = kasaHareketSayfa <= 1;
+            if (nextButton) nextButton.disabled = kasaHareketSayfa >= totalPages;
+            if (totalFiltered === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="p-6 text-center opacity-70">${aktifKasaAltBolumu === 'manual' ? 'Filtrelere uygun manuel kasa hareketi yok.' : 'Filtrelere uygun satış kasası hareketi yok.'}</td></tr>`;
                 return;
             }
-            tbody.innerHTML = indexedMovements.map(({m, index: movementIndex}) => {
+            tbody.innerHTML = pageMovements.map(({m, index: movementIndex}) => {
                 const encodedSaleId = encodeURIComponent(String(m.saleId || ''));
                 const safeDate = htmlGuvenli(m.date || '');
                 const safeType = htmlGuvenli(m.type || '');

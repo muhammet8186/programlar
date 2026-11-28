@@ -1,6 +1,13 @@
-HIZLI SATIŞ - AYRI YEREL VE FIREBASE YEDEKLEME
+HIZLI SATIŞ - KASA SAYFALAMA + AYRI YEREL VE FIREBASE YEDEKLEME
 
 Bu sürüm yedekleme alanını iki bağımsız bölüme ayırır.
+
+KASA HAREKETLERİ SAYFALAMA
+- Kasa hareketleri varsayılan olarak sayfa başına 50 kayıt gösterir.
+- Kullanıcı 50, 100 veya 250 kayıt seçebilir.
+- Önceki/Sonraki kontrolleri ve sayfa bilgisi bulunur.
+- Arama, işlem türü ve tarih filtreleri tüm hareketler üzerinde uygulanır; sayfalama filtrelenmiş sonucu böler.
+- Sayfalama yalnızca ekrandaki satır sayısını sınırlar; kasa kayıtlarını silmez veya Firebase verisini değiştirmez.
 
 1) YEREL YEDEKLEME
 - IndexedDB içindeki bütün uygulama depolarını yedekler.
