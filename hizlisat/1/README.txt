@@ -1,26 +1,31 @@
-HIZLI SATIŞ - TAM SİSTEM YEDEKLEME / GERİ YÜKLEME
+HIZLI SATIŞ - AYRI YEREL VE FIREBASE YEDEKLEME
 
-Bu sürüm, önceki IndexedDB yedekleme özelliğini genişletir.
+Bu sürüm yedekleme alanını iki bağımsız bölüme ayırır.
 
-Yedek kapsamı:
-- IndexedDB içindeki tüm uygulama depoları (appState, ürün, satış, müşteri, kasa, dönem, açık adisyon, eşitleme kuyruğu, kullanıcılar vb.)
-- appState içindeki pos_* ayarları ve mutfak tercihleri
-- pos_* dışında kalan yerelStorage uygulama ayarları (oturum/token/auth/credential benzeri anahtarlar hariç)
-- Kullanıcı hesapları ve yetkileri
+1) YEREL YEDEKLEME
+- IndexedDB içindeki bütün uygulama depolarını yedekler.
+- Ürün, satış, müşteri, kasa, dönem, açık adisyon, kategori ve eşitleme kuyruğu kayıtlarını içerir.
+- Kullanıcı hesapları/yetkileri ve yerel uygulama ayarları dahildir.
+- Oturum ve geçici erişim anahtarları dışarı aktarılmaz.
+- Geri yükleme yalnızca bu tarayıcının yerel IndexedDB veritabanını değiştirir; Firebase'e doğrudan yazmaz.
+- Yerel yedek aynı IndexedDB şema sürümünü (6) gerektirir.
 
-Güvenlik:
-- Uygulamanın kullanıcı kayıtlarında parola alanı bulunduğundan yedek dosyası parolaları da içerebilir.
-- JSON yedeğini güvenli yerde saklayın; herkese açık bağlantılara yüklemeyin ve başkalarıyla paylaşmayın.
-- Oturum ve geçici erişim anahtarları dışa aktarılmaz.
-- Firebase veritabanının kendisi bu dosyaya dahil değildir; yalnızca yerel Firebase bağlantı/uygulama ayarları varsa taşınır. Bulut verileri Firebase üzerinden eşitlenir.
-- Yazıcı sürücüsü, işletim sistemi yazıcı kuyruğu, tarayıcı izinleri ve cihaza bağlı donanım eşleştirmeleri tarayıcı güvenlik modeli nedeniyle garanti edilmez; hedef cihazda yeniden seçilmesi gerekebilir.
+2) FIREBASE BULUT YEDEKLEME
+- Uygulamanın Firebase Realtime Database içindeki seçili kök düğümünün tamamını okur ve JSON dosyasına kaydeder.
+- Böylece dönemler ve uygulamanın bu kök altına yazdığı ek kayıtlar da korunur.
+- Firebase yedeği yerel IndexedDB yedeğinden ayrıdır.
+- Geri yükleme yalnızca seçili Firebase kök düğümüne yazılır. Kökün tamamı değiştirilir; bu kökü kullanan diğer cihazlar değişiklikleri eşitleme yoluyla alabilir.
+- Farklı Firebase kökü veya farklı proje/databaseURL için yedek yüklenmesi engellenir.
+- Geri yükleme öncesinde mevcut bulut kökünün otomatik geri dönüş JSON dosyası indirilir; yazma sonrası okuma/doğrulama yapılır. Hata durumunda eski kök geri yazılmaya çalışılır.
 
-Geri yükleme:
-- Aynı IndexedDB şema sürümü (6) gereklidir.
-- Geri yükleme hedef cihazdaki yerel işletme verilerinin ve kullanıcı kayıtlarının üzerine yazar.
-- Önce hedef cihazda ayrı bir yedek alın.
-- Firebase etkinse geri yükleme sonrası bulutla eşitlemeyi kontrol edin. Eski/yeni cihazın bekleyen eşitleme kuyruğu verileri yeniden gönderebilir.
+GÜVENLİK VE SINIRLAR
+- Firebase yedeği Firebase Realtime Database erişim kurallarına tabidir. Okuma/yazma izni yoksa işlem başarısız olur.
+- Firebase kökünde kullanıcı/parola gibi bilgiler varsa bulut JSON yedeğinde bunlar da bulunabilir. Dosyayı gizli ve güvenli saklayın.
+- Firebase API yapılandırması dosyaya gizli erişim anahtarı olarak eklenmez; yedek yalnızca seçili kök verisini içerir.
+- Yerel ve Firebase yedekleri birbirinden bağımsızdır. Firebase geri yüklemesi bağlı cihazların senkronizasyonu üzerinden onların yerel kopyalarını da güncelleyebilir.
+- Yazıcı sürücüsü, işletim sistemi yazıcı kuyruğu, tarayıcı izinleri ve cihaza bağlı donanım eşleştirmeleri taşınmaz.
+- Gerçek Firebase projesinde canlı okuma/yazma, iki cihazlı senkronizasyon ve geri dönüş testi yapılmamıştır. Önce test verileriyle deneyin.
 
-Kontrol:
-- Bu paket statik kod kontrolleri için hazırlanmıştır.
-- Gerçek iki cihazlı IndexedDB aktarımı, Firebase canlı eşitlemesi ve yazıcı donanımı testi yapılmamıştır.
+KONTROL
+- Uygulama JavaScript blokları Node.js --check ile kontrol edilmelidir.
+- Bu paket gerçek Firebase erişimi olmadan hazırlanmıştır; canlı bulut işlemi doğrulanmış değildir.
