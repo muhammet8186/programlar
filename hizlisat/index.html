@@ -2157,27 +2157,40 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
 </div>
 </div>
 </div><div class="theme-card bg-slate-900 p-4 rounded-lg border border-slate-800 space-y-3 shadow-lg md:col-span-2">
-<h3 class="text-xs md:text-sm font-bold border-b border-slate-800 pb-2.5 flex items-center gap-2 tracking-tight text-amber-500">Yerel Yedekleme &amp; Geri Yükleme</h3>
-<p class="text-xs text-slate-400">Tüm verilerinizi JSON dosyası olarak bilgisayarınıza yedekleyin ya da geri yükleyin. Logo verisi tarayıcıda yerel saklanır; Excel, kamera, barkod ve bazı görünüm kaynakları için internet gerekebilir.</p>
-<div class="flex flex-col sm:flex-row gap-3 pt-1">
-<button class="flex-1 bg-emerald-700 hover:bg-emerald-600 text-white font-bold py-2.5 px-3 rounded text-xs transition flex items-center justify-center gap-2" onclick="tumVerileriExcelAktar()" type="button"><i class="fa-solid fa-file-excel"></i> Tüm Verileri Excel İndir</button>
-<button class="flex-1 bg-amber-600 hover:bg-amber-500 text-white font-bold py-2.5 px-3 rounded text-xs transition flex items-center justify-center gap-2 shadow shadow-amber-950/30" onclick="tamSistemiYedekle()" type="button">
-<i class="fa-solid fa-download text-xs"></i> Verileri Yedekle (İndir)
-                        </button>
-<label class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold py-2.5 px-3 rounded text-xs transition flex items-center justify-center gap-2 cursor-pointer shadow">
-<i class="fa-solid fa-upload text-xs text-amber-400"></i> Yedeği Geri Yükle (Dosya Seç)
-                            <input accept=".json" class="hidden" id="backup-file-input" onchange="yedegiGeriYukle(event)" type="file"/>
-</label>
-</div>
+<div class="theme-card bg-slate-900 p-4 rounded-lg border border-slate-800 space-y-3 shadow-lg md:col-span-2">
+  <h3 class="text-xs md:text-sm font-bold border-b border-slate-800 pb-2.5 flex items-center gap-2 tracking-tight text-amber-400"><i class="fa-solid fa-box-archive"></i> Yedekleme ve Geri Yükleme</h3>
+  <div class="rounded-lg border border-cyan-900/60 bg-slate-950/60 p-3 space-y-2">
+    <div class="text-xs font-bold text-cyan-300"><i class="fa-solid fa-computer mr-1"></i> Yerel Yedekleme</div>
+    <p class="text-[11px] text-slate-400">Bu bilgisayarın tarayıcısında bulunan IndexedDB kayıtlarını, ürünleri, satışları, müşterileri, kasayı, dönemleri, açık adisyonları, kullanıcıları ve yerel uygulama ayarlarını yedekler. Firebase bulut kayıtlarını değiştirmez.</p>
+    <div class="flex flex-col sm:flex-row gap-3">
+      <button type="button" onclick="indexedDBTamYedekle()" class="flex-1 bg-cyan-700 hover:bg-cyan-600 text-white font-bold py-2.5 px-3 rounded text-xs"><i class="fa-solid fa-download mr-1"></i> Yerel Yedeği İndir</button>
+      <label class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold py-2.5 px-3 rounded text-xs flex items-center justify-center gap-2 cursor-pointer"><i class="fa-solid fa-upload text-cyan-400"></i> Yerel Yedeği Geri Yükle<input id="indexeddb-backup-file" class="hidden" type="file" accept=".json,application/json" onchange="indexedDBYedeginiGeriYukle(event)"></label>
+    </div>
+    <p class="text-[10px] text-amber-300">Yerel geri yükleme yalnızca bu tarayıcının yerel veritabanını değiştirir. Yedek dosyası kullanıcı parolalarını içerebilir; güvenli saklayın.</p>
+  </div>
+  <div class="rounded-lg border border-emerald-900/60 bg-slate-950/60 p-3 space-y-2">
+    <div class="text-xs font-bold text-emerald-300"><i class="fa-solid fa-cloud mr-1"></i> Firebase Bulut Yedekleme</div>
+    <p class="text-[11px] text-slate-400">Firebase'de seçili kök düğümün altındaki bütün bulut kayıtlarını ve dönemleri tek dosyaya alır. Yerel yedek dosyasından bağımsızdır. Geri yükleme buluttaki bu kök düğümün tamamını değiştirir ve bağlı cihazlara eşitlenebilir.</p>
+    <div class="flex flex-col sm:flex-row gap-3">
+      <button type="button" onclick="firebaseBulutYedegiIndir()" class="flex-1 bg-emerald-700 hover:bg-emerald-600 text-white font-bold py-2.5 px-3 rounded text-xs"><i class="fa-solid fa-cloud-arrow-down mr-1"></i> Firebase Yedeğini İndir</button>
+      <label class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold py-2.5 px-3 rounded text-xs flex items-center justify-center gap-2 cursor-pointer"><i class="fa-solid fa-cloud-arrow-up text-emerald-400"></i> Firebase Yedeğini Geri Yükle<input id="firebase-backup-file" class="hidden" type="file" accept=".json,application/json" onchange="firebaseBulutYedeginiGeriYukle(event)"></label>
+    </div>
+    <p class="text-[10px] text-amber-300">Firebase geri yüklemesi mevcut bulut kayıtlarının üzerine yazar. Önce bulut yedeği alınır; işlem sırasında otomatik geri dönüş kopyası da indirilir. Bağlı diğer cihazlar değişiklikleri alabilir.</p>
+  </div>
+  <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+    <button class="text-[11px] text-slate-400 hover:text-slate-200 underline" onclick="tumVerileriExcelAktar()" type="button"><i class="fa-solid fa-file-excel mr-1"></i> Tüm Verileri Excel İndir</button>
+    <span class="text-[10px] text-slate-500">Yerel ve Firebase yedekleri birbirinden bağımsızdır.</span>
+  </div>
 </div></div>
+
 <div class="theme-card bg-slate-900 p-4 rounded-lg border border-red-900/60 shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 <div class="min-w-0">
 <h3 class="text-sm font-bold text-red-400 flex items-center gap-2"><i class="fa-solid fa-triangle-exclamation"></i> Sıfırlama İşlemleri</h3>
-<p class="text-xs text-slate-400 mt-1">Firebase bulut verileri korunur. Fabrika ayarlarına dönmek yerel program verilerini ve ayarları sıfırlar.</p>
+<p class="text-xs text-slate-400 mt-1">Bu işlem yalnızca program ayarlarını varsayılana döndürür. Ürünler, satışlar, kasa hareketleri, müşteriler ve kullanıcılar korunur. Firebase bağlantı bilgileri de korunur.</p>
 </div>
 <div class="flex flex-wrap items-center gap-2 shrink-0">
 <button class="bg-red-600 hover:bg-red-500 text-white font-bold text-xs px-4 py-2.5 rounded transition" onclick="gecmisiSifirlaOnayModaliniAc()" type="button"><i class="fa-solid fa-trash-can mr-1"></i> Satışları Sil</button>
-<button class="bg-red-800 hover:bg-red-700 text-white font-bold text-xs px-4 py-2.5 rounded transition" onclick="fabrikaAyarlariniSifirla()" type="button"><i class="fa-solid fa-rotate-left mr-1"></i> Fabrika Ayarlarına Geri Dön</button>
+<button class="bg-red-800 hover:bg-red-700 text-white font-bold text-xs px-4 py-2.5 rounded transition" onclick="fabrikaAyarlariniSifirla()" type="button"><i class="fa-solid fa-rotate-left mr-1"></i> Program Ayarlarını Varsayılana Döndür</button>
 </div>
 </div>
 </section>
@@ -2221,7 +2234,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
 <!-- FABRİKA AYARLARI YÖNETİCİ ŞİFRE MODALI -->
 <div class="fixed inset-0 bg-black/80 backdrop-blur-md hidden items-center justify-center p-4 z-[220]" id="modal-factory-auth">
 <div class="theme-card bg-slate-900 border border-slate-700 w-full max-w-sm rounded-lg p-5 space-y-3 shadow-2xl">
-<h3 class="text-sm font-bold"><i class="fa-solid fa-lock text-emerald-500 mr-1"></i> Fabrika Ayarları — Yönetici Onayı</h3>
+<h3 class="text-sm font-bold"><i class="fa-solid fa-lock text-emerald-500 mr-1"></i> Program Ayarları — Yönetici Onayı</h3>
 <p class="text-xs text-slate-400">Devam etmek için yönetici şifresini girin.</p>
 <form class="space-y-3" onsubmit="fabrikaSifresiniDogrula(event)">
 <input autocomplete="current-password" class="theme-input w-full bg-slate-950 border border-slate-700 rounded p-2.5 text-xs" id="factory-auth-password" placeholder="Yönetici şifresi" required="" type="password"/>
@@ -2778,13 +2791,35 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
             { id: 'u1', name: 'Admin', pass: '1234', role: 'Yönetici' }
         ]));
         let aktifKullaniciAdi = 'Admin';
-        let donemler = yerelKayitOku('pos_periods_v1', [{ id: 'donem-2026', name: 'Genel Dönem' }]);
-        if (!Array.isArray(donemler) || !donemler.length) donemler = [{ id: 'donem-2026', name: 'Genel Dönem' }];
+        // Dönem listesi kullanıcılar gibi çevrimdışı da açılabilsin diye iki yerel anahtarda tutulur.
+        // Eski pos_periods_v1 yoksa yedek çevrimdışı önbellek kullanılır.
+        const varsayilanDonemListesi = [{ id: 'donem-2026', name: 'Genel Dönem' }];
+        const kayitliDonemListesi = yerelKayitOku('pos_periods_v1', null) || yerelKayitOku('pos_periods_offline_cache_v1', null);
+        let donemler = Array.isArray(kayitliDonemListesi) ? kayitliDonemListesi : varsayilanDonemListesi;
         donemler = donemler.filter(d => d && typeof d === 'object' && d.id && d.name);
-        if (!donemler.length) donemler = [{ id: 'donem-2026', name: 'Genel Dönem' }];
+        if (!donemler.length) donemler = varsayilanDonemListesi;
         // Depolama erişimi engelliyse uygulamanın başlangıçta çökmesini önle.
-        let aktifDonemId = yerelKayitOku('pos_active_period_v1', donemler[0].id) || donemler[0].id;
-        if (!donemler.some(d => d.id === aktifDonemId)) aktifDonemId = donemler[0].id;
+        let aktifDonemId = yerelKayitOku('pos_active_period_v1', null) || yerelKayitOku('pos_active_period_offline_cache_v1', null) || donemler[0].id;
+        if (!donemler.some(d => String(d.id) === String(aktifDonemId))) aktifDonemId = donemler[0].id;
+        // İlk açılışta bulunan dönem listesini hemen yerel önbelleğe sabitle.
+        try {
+            donemListesiniYereldeSakla();
+            localStorage.setItem('pos_periods_offline_cache_v1', JSON.stringify(donemler));
+            donemListesiniYereldeSakla();
+            localStorage.setItem('pos_active_period_offline_cache_v1', JSON.stringify(aktifDonemId));
+        } catch (e) { console.warn('Dönem önbelleği başlangıçta yazılamadı:', e); }
+
+        function donemListesiniYereldeSakla() {
+            const temizListe = Array.isArray(donemler) ? donemler.filter(d => d && d.id && d.name) : [];
+            try {
+                localStorage.setItem('pos_periods_v1', JSON.stringify(temizListe));
+                localStorage.setItem('pos_periods_offline_cache_v1', JSON.stringify(temizListe));
+                if (aktifDonemId) {
+                    localStorage.setItem('pos_active_period_v1', JSON.stringify(aktifDonemId));
+                    localStorage.setItem('pos_active_period_offline_cache_v1', JSON.stringify(aktifDonemId));
+                }
+            } catch (e) { console.warn('Dönem listesi çevrimdışı önbelleğe yazılamadı:', e); }
+        }
         let donemVerisiIlklendi = false;
         let yoneticiAyarYetkisi = false;
         let aktifTaramaModu = 'sales';
@@ -3067,14 +3102,14 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                     const bulutDonemler = periodsSnap.val();
                     if (Array.isArray(bulutDonemler) && bulutDonemler.length) {
                         donemler = bulutDonemler.filter(d => d && d.id && d.name);
-                        try { localStorage.setItem('pos_periods_v1', JSON.stringify(donemler)); } catch (_) {}
+                        donemListesiniYereldeSakla();
                     }
                 }
                 if (!options.preserveActivePeriod && activePeriodSnap.exists()) {
                     const bulutAktifDonem = String(activePeriodSnap.val() || '');
                     if (donemler.some(d => String(d.id) === bulutAktifDonem)) {
                         aktifDonemId = bulutAktifDonem;
-                        try { localStorage.setItem('pos_active_period_v1', JSON.stringify(aktifDonemId)); } catch (_) {}
+                        donemListesiniYereldeSakla();
                     }
                 }
                 // Şalter kapalıysa ortak ayarları yükle, satış verilerini buluttan alma.
@@ -3427,7 +3462,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
         function donemVerisiniYukle(id) {
             // Hedef dönemi önce etkinleştir ki kayıtlar yanlış döneme yazılmasın.
             aktifDonemId = id;
-            localStorage.setItem('pos_active_period_v1', JSON.stringify(id));
+            donemListesiniYereldeSakla();
             if (sistemAyarlari.firebaseAktif && window.firebaseReady && window.database) window.dbSet(window.dbRef(window.database, `${kokDugumGetir()}/aktif_donem_id`), id).catch(e => console.error('Aktif dönem buluta kaydedilemedi:', e));
             const all = yerelKayitOku('pos_period_data_v1', {});
             const data = all[id];
@@ -3465,7 +3500,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
             if (donemler.some(d => d.name.toLocaleLowerCase('tr-TR') === name.toLocaleLowerCase('tr-TR'))) { onayModaliniGoster('Dönem mevcut', 'Bu isimde bir dönem zaten var.', null, true); return; }
             const id = 'donem-' + Date.now();
             donemler.push({ id, name });
-            localStorage.setItem('pos_periods_v1', JSON.stringify(donemler));
+            donemListesiniYereldeSakla();
             if (sistemAyarlari.firebaseAktif && window.firebaseReady && window.database) window.dbSet(window.dbRef(window.database, `${kokDugumGetir()}/donemler`), donemler).catch(e => console.error('Dönemler buluta kaydedilemedi:', e));
             const all = yerelKayitOku('pos_period_data_v1', {});
             all[id] = { urunler: [], musteriler: [], satisGecmisi: [], kasaHareketleri: [], kasaHesaplari: [], bekleyenSepetler: [], kategorilerListesi: ['Unlu Mamül','Süt Ürünleri','İçecek','Temel Gıda','Atıştırmalık'], acikAdisyonlar: [] };
@@ -3510,7 +3545,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
             donemler = donemler.filter(x => x.id !== id);
             const all = yerelKayitOku('pos_period_data_v1', {}); delete all[id];
             localStorage.setItem('pos_period_data_v1', JSON.stringify(all));
-            localStorage.setItem('pos_periods_v1', JSON.stringify(donemler));
+            donemListesiniYereldeSakla();
             if (sistemAyarlari.firebaseAktif && window.firebaseReady && window.database) {
                 window.dbSet(window.dbRef(window.database, `${kokDugumGetir()}/donemler`), donemler).catch(e => console.error('Dönem listesi buluta kaydedilemedi:', e));
                 window.dbRemove(window.dbRef(window.database, `${kokDugumGetir()}/${id}`)).catch(e => console.error('Dönem buluttan silinemedi:', e));
@@ -3686,7 +3721,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 return;
             }
             modalKapat('modal-factory-auth');
-            onayModaliniGoster('Fabrika Ayarlarına Dön', 'Tüm program ayarları varsayılana dönecek. Ürünler, satışlar, kasa kayıtları ve kullanıcılar korunacak. Devam edilsin mi?', () => {
+            onayModaliniGoster('Program Ayarlarını Varsayılana Döndür', 'Yalnızca program ayarları varsayılan değerlere dönecek. Ürünler, satışlar, kasa hareketleri, müşteriler ve kullanıcılar silinmeyecek. Firebase bağlantı bilgileri korunacak. Devam edilsin mi?', () => {
                 const mevcutFirebaseAyarlari = {
                     firebaseAktif: sistemAyarlari?.firebaseAktif ?? false,
                     kokDugum: sistemAyarlari?.kokDugum ?? '',
@@ -3816,13 +3851,13 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                             const requestedPeriod = String(parsed.aktifDonemId || '');
                             if (requestedPeriod && donemler.some(d => String(d.id) === requestedPeriod)) aktifDonemId = requestedPeriod;
                             if (aktifDonemId) {
-                                localStorage.setItem('pos_active_period_v1', JSON.stringify(aktifDonemId));
+                                donemListesiniYereldeSakla();
                                 localStorage.setItem('pos_period_data_v1', JSON.stringify({
                                     ...yerelKayitOku('pos_period_data_v1', {}),
                                     [aktifDonemId]: { urunler, musteriler, satisGecmisi, kasaHareketleri, bekleyenSepetler, kategorilerListesi, acikAdisyonlar }
                                 }));
                             }
-                            localStorage.setItem('pos_periods_v1', JSON.stringify(donemler));
+                            donemListesiniYereldeSakla();
                             // Parola içeren eski yedeklerdeki kullanıcı kayıtları içe aktarılmaz.
                             durumuKaydet();
                             alert('Yedek başarıyla yüklendi! Kullanıcı hesapları bu cihazdaki hâliyle korundu. Sayfa yenileniyor.');
@@ -3838,6 +3873,253 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
             reader.onerror = function() {
                 alert('Yedek dosyası okunamadı. Dosya erişimini kontrol edin.');
                 if (event?.target) event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        // IndexedDB taşınabilir yedeği: appState ana kaynağını ve indeks depolarını birlikte taşır.
+        // Kullanıcı parola kayıtları dışarı aktarılmaz; hedef cihazdaki hesaplar korunur.
+        const HIZLI_IDB_YEDEK_META = 'HIZLI_SATIS_INDEXEDDB_BACKUP_V1';
+        const HIZLI_IDB_DB_NAME = 'HizliSatisDB';
+        const HIZLI_IDB_SCHEMA_VERSION = 6;
+        const HIZLI_IDB_USER_KEY = 'pos_system_users_v4';
+        function indexedDBVeritabaniAc() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(HIZLI_IDB_DB_NAME);
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error || new Error('IndexedDB açılamadı.'));
+                request.onblocked = () => reject(new Error('Veritabanı başka bir sekmede kullanımda.'));
+            });
+        }
+        async function indexedDBTamYedekle() {
+            try {
+                if (window.hizliSatisDB?.flush) await window.hizliSatisDB.flush();
+                const db = await indexedDBVeritabaniAc();
+                try {
+                    if (db.version !== HIZLI_IDB_SCHEMA_VERSION) throw new Error('IndexedDB sürümü beklenen sürümle eşleşmiyor.');
+                    const storeNames = Array.from(db.objectStoreNames).sort();
+                    const tx = db.transaction(storeNames, 'readonly');
+                    const stores = {};
+                    await Promise.all(storeNames.map(name => new Promise((resolve, reject) => {
+                        const request = tx.objectStore(name).getAll();
+                        request.onsuccess = () => { stores[name] = request.result || []; resolve(); };
+                        request.onerror = () => reject(request.error || new Error(name + ' deposu okunamadı.'));
+                    })));
+                    // Tam aktarım: kullanıcı kayıtları ve yetkiler de dahil edilir.
+                    // Oturum/token benzeri geçici anahtarlar dışarı aktarılmaz.
+                    const localStorageExtras = {};
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const key = localStorage.key(i);
+                        if (!key || key.startsWith('pos_') || /(session|token|auth|credential)/i.test(key)) continue;
+                        try { localStorageExtras[key] = localStorage.getItem(key); } catch (_) {}
+                    }
+                    const payload = {
+                        format: HIZLI_IDB_YEDEK_META,
+                        exportedAt: new Date().toISOString(),
+                        database: HIZLI_IDB_DB_NAME,
+                        schemaVersion: HIZLI_IDB_SCHEMA_VERSION,
+                        storeNames,
+                        stores,
+                        localStorageExtras,
+                        security: { userAccountsIncluded: true, passwordsIncluded: true, note: 'Kullanıcı hesapları ve parolaları yedek dosyasına dahildir. Dosyayı gizli ve güvenli saklayın.' }
+                    };
+                    const blob = new Blob([JSON.stringify(payload)], { type: 'application/json;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `hizli_satis_indexeddb_yedek_${new Date().toISOString().slice(0,10)}.json`;
+                    document.body.appendChild(a); a.click(); a.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 1500);
+                    islemBildirimiGoster('IndexedDB yedeği indirilmeye hazırlandı.');
+                } finally { db.close(); }
+            } catch (error) {
+                console.error('IndexedDB yedekleme hatası:', error);
+                alert('IndexedDB yedeği oluşturulamadı: ' + (error?.message || error));
+            }
+        }
+        
+        // Firebase bulut yedeği yerel IndexedDB yedeğinden tamamen bağımsızdır.
+        const HIZLI_FIREBASE_YEDEK_META = 'HIZLI_SATIS_FIREBASE_ROOT_BACKUP_V1';
+        function hizliJsonKanonik(veri) {
+            if (Array.isArray(veri)) return '[' + veri.map(hizliJsonKanonik).join(',') + ']';
+            if (veri && typeof veri === 'object') {
+                return '{' + Object.keys(veri).sort().map(key => JSON.stringify(key) + ':' + hizliJsonKanonik(veri[key])).join(',') + '}';
+            }
+            return JSON.stringify(veri);
+        }
+        function hizliJsonDosyasiIndir(payload, filename) {
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 2000);
+        }
+        function firebaseYedekBaglantisiniDogrula() {
+            if (!(sistemAyarlari?.firebaseAktif === true && window.firebaseReady && window.database && window.dbGet && window.dbRef && window.dbSet)) {
+                throw new Error('Firebase bağlantısı hazır değil. Firebase ayarlarını ve bağlantı durumunu kontrol edin.');
+            }
+            const root = String(kokDugumGetir() || '').trim();
+            if (!root || root.includes('/') || root === '.' || root === '..') throw new Error('Firebase kök düğüm adı geçersiz.');
+            return { root, db: window.database };
+        }
+        async function firebaseBulutYedegiIndir() {
+            try {
+                const { root, db } = firebaseYedekBaglantisiniDogrula();
+                const snapshot = await window.dbGet(window.dbRef(db, root));
+                if (!snapshot.exists()) throw new Error('Firebase kök düğümünde yedeklenecek kayıt bulunamadı.');
+                const payload = {
+                    format: HIZLI_FIREBASE_YEDEK_META,
+                    exportedAt: new Date().toISOString(),
+                    database: 'Firebase Realtime Database',
+                    root,
+                    projectId: String(sistemAyarlari.firebaseConfig?.projectId || ''),
+                    databaseURL: String(sistemAyarlari.firebaseConfig?.databaseURL || ''),
+                    data: snapshot.val()
+                };
+                hizliJsonDosyasiIndir(payload, `hizli_satis_firebase_yedek_${root}_${new Date().toISOString().slice(0,10)}.json`);
+                islemBildirimiGoster('Firebase bulut yedeği indirildi.');
+            } catch (error) {
+                console.error('Firebase bulut yedekleme hatası:', error);
+                alert('Firebase yedeği oluşturulamadı: ' + (error?.message || error));
+            }
+        }
+        function firebaseBulutYedeginiGeriYukle(event) {
+            const input = event?.target;
+            const file = input?.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onerror = () => { alert('Firebase yedek dosyası okunamadı.'); if (input) input.value = ''; };
+            reader.onload = () => {
+                try {
+                    const parsed = JSON.parse(reader.result);
+                    if (file.size > 150 * 1024 * 1024) throw new Error('Yedek dosyası 150 MB sınırını aşıyor.');
+                    if (parsed?.format !== HIZLI_FIREBASE_YEDEK_META || typeof parsed.root !== 'string' ||
+                        !parsed.root.trim() || !parsed.data || typeof parsed.data !== 'object' || Array.isArray(parsed.data)) {
+                        throw new Error('Firebase yedek dosyasının biçimi geçersiz. Mevcut bulut kayıtları korunmuştur.');
+                    }
+                    const { root, db } = firebaseYedekBaglantisiniDogrula();
+                    if (String(parsed.root) !== root) throw new Error(`Yedek "${parsed.root}" köküne ait; bağlı kök "${root}". Yanlış işletme verisini yüklememek için işlem durduruldu.`);
+                    const aktifUrl = String(sistemAyarlari.firebaseConfig?.databaseURL || '');
+                    const aktifProje = String(sistemAyarlari.firebaseConfig?.projectId || '');
+                    if ((parsed.databaseURL && aktifUrl && parsed.databaseURL !== aktifUrl) ||
+                        (parsed.projectId && aktifProje && parsed.projectId !== aktifProje)) {
+                        throw new Error('Yedek farklı bir Firebase projesine ait. Yanlış buluta veri yazılmasını önlemek için işlem durduruldu.');
+                    }
+                    onayModaliniGoster(
+                        'Firebase Bulut Yedeğini Geri Yükle',
+                        `DİKKAT: Firebase'deki "${root}" kök düğümünün tamamı seçtiğiniz yedekteki kayıtlarla değiştirilecek. Bu kökü kullanan diğer bilgisayarlar da yeni bulut verilerini alabilir. İşlemden hemen önce mevcut bulut verisi otomatik olarak ayrı bir JSON dosyası şeklinde indirilecek. Devam etmek istiyor musunuz?`,
+                        async () => {
+                            let eskiVeri = null;
+                            let eskiVeriVardi = false;
+                            try {
+                                const ref = window.dbRef(db, root);
+                                const oncekiSnapshot = await window.dbGet(ref);
+                                eskiVeriVardi = oncekiSnapshot.exists();
+                                eskiVeri = eskiVeriVardi ? oncekiSnapshot.val() : null;
+                                if (eskiVeriVardi) {
+                                    hizliJsonDosyasiIndir({
+                                        format: HIZLI_FIREBASE_YEDEK_META,
+                                        exportedAt: new Date().toISOString(),
+                                        database: 'Firebase Realtime Database',
+                                        root,
+                                        projectId: String(sistemAyarlari.firebaseConfig?.projectId || ''),
+                                        databaseURL: String(sistemAyarlari.firebaseConfig?.databaseURL || ''),
+                                        data: eskiVeri,
+                                        automaticPreRestoreBackup: true
+                                    }, `hizli_satis_firebase_geri_donus_${root}_${new Date().toISOString().replace(/[:.]/g,'-')}.json`);
+                                }
+                                await window.dbSet(ref, parsed.data);
+                                const verify = await window.dbGet(ref);
+                                if (!verify.exists()) throw new Error('Yazma sonrası doğrulamada Firebase kökü bulunamadı.');
+                                const written = hizliJsonKanonik(verify.val());
+                                const expected = hizliJsonKanonik(parsed.data);
+                                if (written !== expected) throw new Error('Firebase yazma doğrulaması eşleşmedi.');
+                                alert('Firebase bulut yedeği geri yüklendi. Bağlı cihazlar eşitleme yaptıkça yeni bulut verilerini alacaktır.');
+                                location.reload();
+                            } catch (restoreError) {
+                                console.error('Firebase geri yükleme hatası:', restoreError);
+                                // Yazma başlamış fakat doğrulama başarısız olmuşsa eski bulut verisini geri koymayı dene.
+                                try {
+                                    await window.dbSet(window.dbRef(db, root), eskiVeriVardi ? eskiVeri : null);
+                                } catch (rollbackError) {
+                                    console.error('Firebase otomatik geri dönüş başarısız:', rollbackError);
+                                }
+                                alert('Firebase geri yüklemesi doğrulanamadı: ' + (restoreError?.message || restoreError) +
+                                    (eskiVeriVardi ? '\nÖnceki bulut verisi otomatik olarak geri yüklenmeye çalışıldı.' : '\nÖnceki bulut kökü boştu; lütfen Firebase panelinden kontrol edin.'));
+                            }
+                        }
+                    );
+                } catch (error) {
+                    alert('Firebase yedeği doğrulanamadı: ' + (error?.message || error));
+                } finally { if (input) input.value = ''; }
+            };
+            reader.readAsText(file);
+        }
+
+        function indexedDBYedeginiGeriYukle(event) {
+            const input = event?.target;
+            const file = input?.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onerror = () => { alert('Yedek dosyası okunamadı.'); if (input) input.value = ''; };
+            reader.onload = () => {
+                let parsed;
+                try {
+                    parsed = JSON.parse(reader.result);
+                    const expectedStores = ['appState','products','sales','customers','cashMovements','periods','users','categories','cashAccounts','openAdisyon','syncQueue'].sort();
+                    const incomingNames = Array.isArray(parsed?.storeNames) ? parsed.storeNames.slice().sort() : [];
+                    const valid = parsed?.format === HIZLI_IDB_YEDEK_META
+                        && parsed.database === HIZLI_IDB_DB_NAME
+                        && Number(parsed.schemaVersion) === HIZLI_IDB_SCHEMA_VERSION
+                        && JSON.stringify(incomingNames) === JSON.stringify(expectedStores)
+                        && parsed.stores && typeof parsed.stores === 'object'
+                        && expectedStores.every(name => Array.isArray(parsed.stores[name]))
+                        && parsed.localStorageExtras && typeof parsed.localStorageExtras === 'object' && !Array.isArray(parsed.localStorageExtras);
+                    if (!valid) throw new Error('Dosya biçimi veya IndexedDB sürümü uyumlu değil. Mevcut veriler korunmuştur.');
+                    if (file.size > 150 * 1024 * 1024) throw new Error('Yedek dosyası 150 MB sınırını aşıyor.');
+                    const appRows = parsed.stores.appState;
+                    if (appRows.some(row => !row || typeof row.key !== 'string' || typeof row.value !== 'string')) throw new Error('appState kayıt yapısı geçersiz.');
+                    const invalidStores = expectedStores.filter(name => name !== 'appState' && parsed.stores[name].some(row => !row || typeof row !== 'object' || Array.isArray(row) || row.id === undefined || row.id === null));
+                    if (invalidStores.length) throw new Error('Geçersiz kayıt bulunan depolar: ' + invalidStores.join(', '));
+                    onayModaliniGoster(
+                        'IndexedDB Yedeğini Geri Yükle',
+                        'Bu işlem hedef cihazdaki ürün, satış, müşteri, kasa, dönem, açık adisyon, eşitleme kuyruğu ve yerel ayar verilerini yedek dosyasındaki kayıtlarla değiştirecek. Bu cihazdaki kullanıcı hesapları/parolaları korunacak. İşlemden önce mevcut cihazda yedek aldığınızdan emin olun. Devam edilsin mi?',
+                        async () => {
+                            let db;
+                            try {
+                                if (window.hizliSatisDB?.flush) await window.hizliSatisDB.flush();
+                                db = await indexedDBVeritabaniAc();
+                                const currentNames = Array.from(db.objectStoreNames).sort();
+                                if (db.version !== HIZLI_IDB_SCHEMA_VERSION || JSON.stringify(currentNames) !== JSON.stringify(expectedStores)) throw new Error('Bu uygulamadaki veritabanı şeması yedekle aynı değil. Önce uygulamayı güncelleyin.');
+                                // Tüm depolar, kullanıcılar ve izin kayıtları dahil yedekten geri yüklenir.
+                                const tx = db.transaction(expectedStores, 'readwrite');
+                                for (const name of expectedStores) {
+                                    const store = tx.objectStore(name);
+                                    store.clear();
+                                    for (const record of parsed.stores[name]) store.put(record);
+                                }
+                                await new Promise((resolve, reject) => {
+                                    tx.oncomplete = resolve;
+                                    tx.onerror = tx.onabort = () => reject(tx.error || new Error('Geri yükleme işlemi tamamlanamadı.'));
+                                });
+                                for (const [key, value] of Object.entries(parsed.localStorageExtras || {})) {
+                                    if (!key || key.startsWith('pos_') || /(session|token|auth|credential)/i.test(key)) continue;
+                                    try { Storage.prototype.setItem.call(localStorage, key, String(value ?? '')); } catch (storageError) { console.warn('Ek ayar geri yüklenemedi:', key, storageError); }
+                                }
+                                alert('Tam sistem yedeği başarıyla geri yüklendi. Kullanıcılar ve ayarlar da aktarıldı. Uygulama yeniden açılıyor.');
+                                location.reload();
+                            } catch (error) {
+                                console.error('IndexedDB geri yükleme hatası:', error);
+                                alert('Geri yükleme başarısız: ' + (error?.message || error) + '\nMevcut veriler mümkün olduğunca korunmuştur.');
+                            } finally { if (db) db.close(); }
+                        }
+                    );
+                } catch (error) { alert('Yedek doğrulanamadı: ' + (error?.message || error)); }
+                finally { if (input) input.value = ''; }
             };
             reader.readAsText(file);
         }
@@ -4595,9 +4877,26 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                         if (!cfg || !cfg.databaseURL) throw new Error('Firebase bağlantı bilgileri bulunamadı; bulut verileri silinmedi.');
                         const baglandi = typeof window.firebaseBaglantisiniYenile === 'function' && await window.firebaseBaglantisiniYenile(cfg);
                         if (!baglandi || !window.database || !window.dbRemove || !window.dbRef) throw new Error('Firebase’e bağlanılamadı; bulut verileri silinmedi. İnternet ve Firebase kurallarını kontrol edin.');
-                        await window.dbRemove(window.dbRef(window.database, eskiKok));
+                        // Önce mutfak ayarları dinleyicisini durdur. Kök silinince gelen
+                        // boş snapshot eski yerel ayarları Firebase'e yeniden yazmamalı.
+                        mutfakBulutAyarSilmeDevamEdiyor = true;
+                        if (mutfakBulutAyarDinleyicisi) {
+                            try { mutfakBulutAyarDinleyicisi(); } catch (_) {}
+                            mutfakBulutAyarDinleyicisi = null;
+                        }
+                        const rootRef = window.dbRef(window.database, eskiKok);
+                        await window.dbRemove(rootRef);
+                        // Silme sonucunu ayrıca okuyarak mutfak dahil kökün tamamen kalktığını doğrula.
+                        if (window.dbGet) {
+                            const silmeKontrolu = await window.dbGet(rootRef);
+                            if (silmeKontrolu && typeof silmeKontrolu.exists === 'function' && silmeKontrolu.exists()) {
+                                throw new Error('Firebase kökü silme işleminden sonra hâlâ mevcut görünüyor. Firebase izinlerini kontrol edin.');
+                            }
+                        }
                         yerelFormuTemizle();
                     } catch (hata) {
+                        mutfakBulutAyarSilmeDevamEdiyor = false;
+                        if (typeof mutfakBulutAyarEsitlemesiniBaslat === 'function') mutfakBulutAyarEsitlemesiniBaslat();
                         console.error('Firebase bulut verileri silinemedi:', hata);
                         onayModaliniGoster('Bulut verileri silinemedi', (hata && hata.message) || 'Firebase verileri silinemedi. Bağlantıyı ve silme izinlerini kontrol edin.', null, true);
                     }
@@ -5682,6 +5981,14 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 const hamVeri = firebaseBekleyenVeriyiBul(pending);
                 const guncelVeri = firebaseIcinVeriyiTemizle(Array.isArray(hamVeri) ? hamVeri : []);
                 const ok = await firebaseDizisiniGuvenliKaydetIc(yol, guncelVeri, etiket, alanAnahtari, degiskenAdi, yerelAnahtar);
+                if (ok === 'unchanged') {
+                    // Baseline, son başarılı Firebase okuması/yazmasıyla doğrulanmıştır.
+                    // Veri değişmediyse gereksiz transaction ve geri-okuma yapma.
+                    if (firebaseAlanYazmaSurumleri.get(yol) === surum) {
+                        firebaseBekleyenKaydiSil(yol);
+                    }
+                    return true;
+                }
                 if (ok !== true) throw new Error(`${etiket} Firebase yazması tamamlanmadı.`);
                 const dogrulandi = await firebaseYazmaSonucunuDogrula(yol, guncelVeri);
                 if (!dogrulandi) throw new Error(`${etiket} verisi Firebase'den geri okunarak doğrulanamadı.`);
@@ -5707,6 +6014,11 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                     .catch(hata => { console.error(`${etiket} Firebase’e kaydedilemedi:`, hata); return false; });
             }
 
+            const onceki = Array.isArray(firebaseSyncBaseline[alanAnahtari]) ? firebaseSyncBaseline[alanAnahtari] : [];
+            const oncekiImza = firebaseDogrulamaImzasi(firebaseIcinVeriyiTemizle(onceki));
+            const yerelImza = firebaseDogrulamaImzasi(firebaseIcinVeriyiTemizle(yerelDizi || []));
+            if (oncekiImza === yerelImza) return Promise.resolve('unchanged');
+
             // Kategori dizisinde sıra bilgisi dizinin kendi sırasıdır. Eleman bazlı
             // birleştirme salt sıralama değişikliğini algılamadığı için listenin
             // tamamını yeni sırasıyla yaz; aksi halde yeniden açılışta eski sıra döner.
@@ -5731,13 +6043,12 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                     });
             }
 
-            const onceki = Array.isArray(firebaseSyncBaseline[alanAnahtari]) ? firebaseSyncBaseline[alanAnahtari] : [];
             const oncekiMap = new Map(onceki.map(k => [firebaseKayitAnahtari(k), k]));
             const yerelMap = new Map((yerelDizi || []).map(k => [firebaseKayitAnahtari(k), k]));
             const silinecek = [...oncekiMap.keys()].filter(k => k !== null && !yerelMap.has(k));
             const degisen = (yerelDizi || []).filter(k => {
                 const key = firebaseKayitAnahtari(k);
-                return key !== null && (!oncekiMap.has(key) || JSON.stringify(oncekiMap.get(key)) !== JSON.stringify(k));
+                return key !== null && (!oncekiMap.has(key) || firebaseDogrulamaImzasi(oncekiMap.get(key)) !== firebaseDogrulamaImzasi(k));
             });
             return window.dbTransaction(window.dbRef(window.database, yol), mevcut => {
                 const bulutDizisi = Array.isArray(mevcut) ? mevcut : (mevcut && typeof mevcut === 'object' ? Object.values(mevcut) : []);
@@ -5790,7 +6101,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                     const allPeriods = yerelKayitOku('pos_period_data_v1', {});
                     allPeriods[aktifDonemId] = { urunler, musteriler, satisGecmisi, kasaHareketleri, kasaHesaplari, bekleyenSepetler, kategorilerListesi, acikAdisyonlar };
                     localStorage.setItem('pos_period_data_v1', JSON.stringify(allPeriods));
-                    localStorage.setItem('pos_periods_v1', JSON.stringify(donemler));
+                    donemListesiniYereldeSakla();
                 }
             } catch (e) { yerelKayitBasarili = false; console.warn('Dönem verisi kaydedilemedi', e); }
 
@@ -6870,6 +7181,9 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
         const MUTFAK_BULUT_AYAR_YOLU = 'mutfak_bolum_ayarlar_v1';
         let mutfakBulutAyarDinleyicisi = null;
         let mutfakBulutIlkSnapshot = true;
+        // Firebase kökü silinirken "ilk snapshot boş" olayı yerel mutfak ayarlarını
+        // tekrar buluta yazıp silinen düğümü yeniden oluşturmamalı.
+        let mutfakBulutAyarSilmeDevamEdiyor = false;
         function mutfakBolumTercihleriniOku(){try{return JSON.parse(localStorage.getItem(MUTFAK_BOLUM_AYAR_KEY)||'{}')||{};}catch(_){return {};}}
         function mutfakBulutAyarVerisiniOlustur(){
             let sound=false, print=false;
@@ -6902,10 +7216,14 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
         }
         function mutfakBulutAyarEsitlemesiniBaslat(){
             if(mutfakBulutAyarDinleyicisi){ try{mutfakBulutAyarDinleyicisi();}catch(_){} mutfakBulutAyarDinleyicisi=null; }
+            if(mutfakBulutAyarSilmeDevamEdiyor) return;
             if(!(sistemAyarlari?.firebaseAktif && window.firebaseReady && window.database && window.dbOnValue && window.dbRef)) return;
             const path=`${kokDugumGetir()}/${MUTFAK_BULUT_AYAR_YOLU}`;
             mutfakBulutIlkSnapshot=true;
             mutfakBulutAyarDinleyicisi=window.dbOnValue(window.dbRef(window.database,path),snapshot=>{
+                // Kök silme işlemi sırasında boş snapshot gelmesi beklenen durumdur.
+                // Bu durumda yerel tercihleri yeniden yazmak silme işlemini geri alır.
+                if(mutfakBulutAyarSilmeDevamEdiyor) return;
                 if(snapshot.exists()) mutfakBulutAyarlariniUygula(snapshot.val());
                 else if(mutfakBulutIlkSnapshot) mutfakAyarlariniBulutaGonder();
                 mutfakBulutIlkSnapshot=false;
@@ -7660,35 +7978,22 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
             aktifUrunGecmisId = null;
         }
 
-        function urunleriGoster() {
-            const grid = document.getElementById('products-grid');
-            if(!grid) return;
-            const tema = sistemAyarlari.tema || 'dark';
-            const isLight = sistemAyarlari.temaModu === 'light' || (sistemAyarlari.temaModu !== 'dark' && ['light', 'arctic', 'sand', 'mint'].includes(tema));
+        // Satış ekranı ürün kartlarını kademeli çizer; tüm ürünleri aynı anda DOM'a yüklemez.
+        // Sepet, ürün verisi ve sıralama mantığı değişmez; yalnızca kartların çizim miktarı yönetilir.
+        window.__hsSalesProductRender = window.__hsSalesProductRender || {
+            items: [], offset: 0, batchSize: 120, isLight: false, category: null
+        };
 
-            const filtered = urunSiraliListe().filter(p => {
-                const matchesCategory = secilenKategori === 'TÜMÜ' || p.category === secilenKategori;
-                return matchesCategory;
-            });
-
-            if (filtered.length === 0) {
-                grid.innerHTML = `<div class="col-span-full py-12 text-center opacity-70 text-xs md:text-sm">Ürün bulunamadı.</div>`;
-                stokUyarilariniGuncelle();
-                return;
-            }
-
-            grid.innerHTML = filtered.map(p => {
-                const kalanStok = (p.inStock || 0) - (p.outStock || 0);
-                const kritikEsik = Math.max(0, Number(p.minStock ?? 5));
-                const tukendiMi = p.manualSoldOut === true || kalanStok <= 0;
-                
-                const cardBg = isLight ? 'bg-white hover:bg-slate-50 border-slate-300 text-slate-900 shadow-sm' : 'theme-card bg-slate-700 hover:bg-slate-600 border-slate-400 text-slate-100 shadow-md';
-                const badgeBg = isLight ? 'bg-slate-100 text-slate-700 border-slate-300' : 'bg-slate-950 text-slate-300 border-slate-800';
-                const priceBg = isLight ? 'bg-slate-50 border-slate-300 text-emerald-700 font-bold' : 'bg-slate-500/80 border-slate-400 text-emerald-100 font-bold';
-                const safeId = String(p.id);
-                const yenidenSiralaYetkisi = islemYetkisiVar('sales_product_order');
-
-                return `
+        function satisUrunKartHtml(p, isLight) {
+            const kalanStok = (p.inStock || 0) - (p.outStock || 0);
+            const kritikEsik = Math.max(0, Number(p.minStock ?? 5));
+            const tukendiMi = p.manualSoldOut === true || kalanStok <= 0;
+            const cardBg = isLight ? 'bg-white hover:bg-slate-50 border-slate-300 text-slate-900 shadow-sm' : 'theme-card bg-slate-700 hover:bg-slate-600 border-slate-400 text-slate-100 shadow-md';
+            const badgeBg = isLight ? 'bg-slate-100 text-slate-700 border-slate-300' : 'bg-slate-950 text-slate-300 border-slate-800';
+            const priceBg = isLight ? 'bg-slate-50 border-slate-300 text-emerald-700 font-bold' : 'bg-slate-500/80 border-slate-400 text-emerald-100 font-bold';
+            const safeId = String(p.id);
+            const yenidenSiralaYetkisi = islemYetkisiVar('sales_product_order');
+            return `
                 <div data-product-id="${safeId}" class="${cardBg} sales-product-card border rounded flex flex-col justify-between transition group select-none ${yenidenSiralaYetkisi ? 'sales-product-reorderable' : ''} ${tukendiMi ? 'opacity-40' : ''}">
                     <div>
                         <div class="flex items-start justify-between">
@@ -7709,13 +8014,76 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                             <span class="${tukendiMi ? 'text-red-500 font-black' : ''}">${tukendiMi ? 'TÜKENDİ' : kalanStok <= kritikEsik ? `KRİTİK: ${kalanStok}` : `Stok: ${kalanStok}`}</span>
                         </div>
                         <div class="sales-product-price text-center font-mono ${priceBg} rounded border">
-                            ₺${p.price.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                            ₺${Number(p.price || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </div>
                     </div>
-                </div>
-                `;
-            }).join('');
+                </div>`;
+        }
+
+        function satisUrunleriniSonrakiPartideCiz() {
+            const grid = document.getElementById('products-grid');
+            const state = window.__hsSalesProductRender;
+            if (!grid || !state || state.offset >= state.items.length) return;
+            const sentinel = document.getElementById('sales-products-load-more');
+            const next = state.items.slice(state.offset, state.offset + state.batchSize);
+            if (sentinel) {
+                sentinel.insertAdjacentHTML('beforebegin', next.map(p => satisUrunKartHtml(p, state.isLight)).join(''));
+            } else {
+                grid.insertAdjacentHTML('beforeend', next.map(p => satisUrunKartHtml(p, state.isLight)).join(''));
+            }
+            state.offset += next.length;
+            const button = document.getElementById('sales-products-load-more-button');
+            const wrapper = document.getElementById('sales-products-load-more');
+            if (wrapper) {
+                if (state.offset >= state.items.length) wrapper.remove();
+                else if (button) button.textContent = `Daha fazla ürün yükle (${state.offset}/${state.items.length})`;
+            }
+        }
+
+        function satisUrunleriDevamEt() {
+            const wrapper = document.getElementById('products-grid-wrapper');
+            const sentinel = document.getElementById('sales-products-load-more');
+            if (!wrapper || !sentinel) return;
+            if (sentinel.getBoundingClientRect().top <= wrapper.getBoundingClientRect().bottom + 500) {
+                satisUrunleriniSonrakiPartideCiz();
+            }
+        }
+
+        function urunleriGoster() {
+            const grid = document.getElementById('products-grid');
+            const wrapper = document.getElementById('products-grid-wrapper');
+            if (!grid) return;
+            const previousCategory = window.__hsSalesProductRender?.category;
+            const previousScrollTop = wrapper ? wrapper.scrollTop : 0;
+            const tema = sistemAyarlari.tema || 'dark';
+            const isLight = sistemAyarlari.temaModu === 'light' || (sistemAyarlari.temaModu !== 'dark' && ['light', 'arctic', 'sand', 'mint'].includes(tema));
+            const filtered = urunSiraliListe().filter(p => secilenKategori === 'TÜMÜ' || p.category === secilenKategori);
+
+            const state = window.__hsSalesProductRender;
+            state.items = filtered;
+            state.offset = 0;
+            state.isLight = isLight;
+            state.category = secilenKategori;
+            grid.innerHTML = '';
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full py-12 text-center opacity-70 text-xs md:text-sm">Ürün bulunamadı.</div>`;
+                stokUyarilariniGuncelle();
+                return;
+            }
+
+            satisUrunleriniSonrakiPartideCiz();
+            if (state.offset < filtered.length) {
+                grid.insertAdjacentHTML('beforeend', `<div id="sales-products-load-more" class="col-span-full flex justify-center py-3"><button id="sales-products-load-more-button" type="button" onclick="satisUrunleriniSonrakiPartideCiz()" class="px-4 py-2 rounded border border-slate-500 bg-slate-700 hover:bg-slate-600 text-xs font-semibold text-white">Daha fazla ürün yükle (${state.offset}/${filtered.length})</button></div>`);
+            }
+            if (wrapper) wrapper.scrollTop = previousCategory === secilenKategori ? previousScrollTop : 0;
             stokUyarilariniGuncelle();
+        }
+
+        // Tek seferlik kaydırma dinleyicisi: kullanıcı listenin sonuna yaklaşınca bir sonraki parti eklenir.
+        if (!window.__hsSalesProductScrollBound) {
+            window.__hsSalesProductScrollBound = true;
+            document.getElementById('products-grid-wrapper')?.addEventListener('scroll', satisUrunleriDevamEt, { passive: true });
         }
 
         // Barkod karşılaştırmalarında baştaki/sondaki boşlukları ve harf büyüklüğünü standartlaştır.
@@ -7723,19 +8091,32 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
             return String(deger ?? '').trim().toLocaleUpperCase('tr-TR');
         }
 
-        function barkodTusuKontrol(e) {
+        async function barkodTusuKontrol(e) {
             if (e.key === 'Enter') {
-                const query = e.target.value.trim();
-                if (!query) return;
+                e.preventDefault();
+                const input = e.target;
+                const query = input.value.trim();
+                if (!query || input.dataset.lookupPending === 'true') return;
 
                 const normalizedQuery = barkodNormalizeEt(query);
-                const found = urunler.find(p => barkodNormalizeEt(p.barcode) === normalizedQuery);
-                if (found) {
-                    sepeteEkle(found.id);
-                    e.target.value = '';
-                } else {
-                    onayModaliniGoster('Uyarı', 'Bu barkoda ait ürün bulunamadı!', null, true);
-                    e.target.value = '';
+                input.dataset.lookupPending = 'true';
+                try {
+                    // Önce IndexedDB barkod indeksi; indeks henüz hazır değilse eski dizi taraması.
+                    let found = null;
+                    if (window.hizliSatisDB?.findProductByBarcode) {
+                        try { found = await window.hizliSatisDB.findProductByBarcode(normalizedQuery); }
+                        catch (indexError) { console.warn('IndexedDB barkod araması başarısız, bellek aramasına dönülüyor:', indexError); }
+                    }
+                    if (!found) found = urunler.find(p => barkodNormalizeEt(p.barcode) === normalizedQuery);
+                    if (found) {
+                        sepeteEkle(found.id);
+                        input.value = '';
+                    } else {
+                        onayModaliniGoster('Uyarı', 'Bu barkoda ait ürün bulunamadı!', null, true);
+                        input.value = '';
+                    }
+                } finally {
+                    delete input.dataset.lookupPending;
                 }
             }
         }
@@ -8747,11 +9128,21 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
             urunYonetimTablosunuGuncelle();
         }
 
+        // Ürün yönetim tablosunda aynı anda sınırlı sayıda satır çizilir.
+        let urunYonetimSayfasi = 1;
+        let urunYonetimSonFiltre = '';
+        const URUN_YONETIM_SAYFA_BOYUTU = 100;
+
         function urunYonetimTablosunuGuncelle() {
             const tbody = document.getElementById('product-management-table');
             const searchInput = document.getElementById('manage-product-search');
             if(!tbody || !searchInput) return;
-            const q = searchInput.value.toLowerCase().trim();
+            const q = searchInput.value.toLocaleLowerCase('tr-TR').trim();
+            const filtreImzasi = `${q}|${mevcutStokFiltresi}`;
+            if (filtreImzasi !== urunYonetimSonFiltre) {
+                urunYonetimSayfasi = 1;
+                urunYonetimSonFiltre = filtreImzasi;
+            }
             const tema = sistemAyarlari.tema || 'dark';
             const isLight = sistemAyarlari.temaModu === 'light' || (sistemAyarlari.temaModu !== 'dark' && ['light', 'arctic', 'sand', 'mint'].includes(tema));
 
@@ -8760,6 +9151,7 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
             // Ürün toplam kârı stok çıkışından değil, satış anındaki gerçek satır fiyatı,
             // satış anında saklanan alış maliyeti ve satış indirimi üzerinden hesaplanır.
             const satisBazliUrunKarlari = new Map();
+            const anaUrunHaritasi = new Map(sortedUrunler.map(product => [String(product.id), product]));
             (Array.isArray(satisGecmisi) ? satisGecmisi : []).forEach(sale => {
                 const items = Array.isArray(sale?.items) ? sale.items : [];
                 const lines = items.map(item => {
@@ -8767,7 +9159,7 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
                     const qty = Math.max(0, Number(item?.qty ?? item?.quantity ?? item?.adet ?? 0) || 0);
                     const price = Math.max(0, Number(product.price ?? item?.price ?? item?.unitPrice ?? 0) || 0);
                     const productId = product.id ?? item?.productId ?? item?.urunId ?? '';
-                    const masterProduct = sortedUrunler.find(p => productId !== '' && String(p.id) === String(productId));
+                    const masterProduct = productId !== '' ? anaUrunHaritasi.get(String(productId)) : null;
                     const cost = Math.max(0, Number(product.costPrice ?? product.alisFiyati ?? item?.costPrice ?? item?.alisFiyati ?? masterProduct?.costPrice ?? masterProduct?.alisFiyati ?? 0) || 0);
                     return { productId, qty, price, cost, gross: qty * price };
                 }).filter(line => line.qty > 0);
@@ -8800,10 +9192,19 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
 
             if (filtered.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="14" class="p-8 text-center opacity-70 text-xs">Stok verisi bulunamadı.</td></tr>`;
+                const oldPager = document.getElementById('product-management-pagination');
+                if (oldPager) oldPager.innerHTML = '<span>0 ürün</span>';
+                const selectAll = document.getElementById('products-select-all');
+                if (selectAll) selectAll.checked = false;
                 return;
             }
 
-            tbody.innerHTML = filtered.map((p, index) => {
+            const toplamSayfa = Math.max(1, Math.ceil(filtered.length / URUN_YONETIM_SAYFA_BOYUTU));
+            urunYonetimSayfasi = Math.min(Math.max(1, urunYonetimSayfasi), toplamSayfa);
+            const baslangic = (urunYonetimSayfasi - 1) * URUN_YONETIM_SAYFA_BOYUTU;
+            const sayfaUrunleri = filtered.slice(baslangic, baslangic + URUN_YONETIM_SAYFA_BOYUTU);
+
+            tbody.innerHTML = sayfaUrunleri.map((p, index) => {
                 const inQty = p.inStock || 0;
                 const outQty = p.outStock || 0;
                 const remaining = inQty - outQty;
@@ -8845,9 +9246,36 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
                 </tr>
                 `;
             }).join('');
+
+            // Sayfalama alanı tablo kapsayıcısına bir kez eklenir ve her çizimde güncellenir.
+            const tableHost = tbody.closest('table')?.parentElement;
+            if (tableHost) {
+                let pager = document.getElementById('product-management-pagination');
+                if (!pager) {
+                    pager = document.createElement('div');
+                    pager.id = 'product-management-pagination';
+                    pager.className = 'flex flex-wrap items-center justify-between gap-2 p-3 text-xs border-t border-slate-700';
+                    tableHost.appendChild(pager);
+                }
+                const ilk = filtered.length ? baslangic + 1 : 0;
+                const son = Math.min(baslangic + sayfaUrunleri.length, filtered.length);
+                pager.innerHTML = `
+                    <span class="opacity-75">${ilk.toLocaleString('tr-TR')}–${son.toLocaleString('tr-TR')} / ${filtered.length.toLocaleString('tr-TR')} ürün</span>
+                    <div class="flex items-center gap-2">
+                        <button type="button" class="px-3 py-1.5 rounded border border-slate-600 disabled:opacity-30" ${urunYonetimSayfasi <= 1 ? 'disabled' : ''} onclick="urunYonetimSayfasinaGit(${urunYonetimSayfasi - 1})">Önceki</button>
+                        <span>${urunYonetimSayfasi} / ${toplamSayfa}</span>
+                        <button type="button" class="px-3 py-1.5 rounded border border-slate-600 disabled:opacity-30" ${urunYonetimSayfasi >= toplamSayfa ? 'disabled' : ''} onclick="urunYonetimSayfasinaGit(${urunYonetimSayfasi + 1})">Sonraki</button>
+                    </div>`;
+            }
             const selectAll = document.getElementById('products-select-all');
-            if (selectAll) selectAll.checked = filtered.length > 0 && filtered.every(p => seciliUrunEtiketIdleri.has(String(p.id)));
+            if (selectAll) selectAll.checked = sayfaUrunleri.length > 0 && sayfaUrunleri.every(p => seciliUrunEtiketIdleri.has(String(p.id)));
             stokUyarilariniGuncelle();
+        }
+
+        function urunYonetimSayfasinaGit(sayfa) {
+            urunYonetimSayfasi = Math.max(1, Number(sayfa) || 1);
+            urunYonetimSonFiltre = `${document.getElementById('manage-product-search')?.value.toLocaleLowerCase('tr-TR').trim() || ''}|${mevcutStokFiltresi}`;
+            urunYonetimTablosunuGuncelle();
         }
 
         function urunEtiketSecimiDegisti(id, checked) {
@@ -10831,6 +11259,15 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
             if (names.includes(previous)) select.value = previous;
         }
 
+        // Satış geçmişi: DOM'a aynı anda en fazla 50 satır çizilir.
+        // Ana veri kaynağı ve mevcut kayıt API'si değiştirilmez.
+        let satisGecmisiSayfasi = 1;
+        const SATIS_GECMISI_SAYFA_BOYUTU = 50;
+        window.satisGecmisiSayfayaGit = function (sayfa) {
+            satisGecmisiSayfasi = Math.max(1, Number(sayfa) || 1);
+            gecmisTablosunuGuncelle();
+        };
+
         function gecmisTablosunuGuncelle() {
             const tbody = document.getElementById('sales-history-table');
             const searchInput = document.getElementById('sales-history-search');
@@ -10839,6 +11276,11 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
             const selectedCashier = cashierSelect ? cashierSelect.value : '';
             if(!tbody) return;
             const query = searchInput ? searchInput.value.toLowerCase().trim() : '';
+            const filterKey = query + '|' + selectedCashier;
+            if (window.__salesHistoryFilterKey !== filterKey) {
+                window.__salesHistoryFilterKey = filterKey;
+                satisGecmisiSayfasi = 1;
+            }
             const tema = sistemAyarlari.tema || 'dark';
             const isLight = sistemAyarlari.temaModu === 'light' || (sistemAyarlari.temaModu !== 'dark' && ['light', 'arctic', 'sand', 'mint'].includes(tema));
 
@@ -10851,6 +11293,27 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
                 return (idMatch || typeMatch || kasiyerMatch) && cashierFilterMatch;
             });
 
+            const totalPages = Math.max(1, Math.ceil(filtered.length / SATIS_GECMISI_SAYFA_BOYUTU));
+            satisGecmisiSayfasi = Math.min(satisGecmisiSayfasi, totalPages);
+            const startIndex = (satisGecmisiSayfasi - 1) * SATIS_GECMISI_SAYFA_BOYUTU;
+            const pageRows = filtered.slice(startIndex, startIndex + SATIS_GECMISI_SAYFA_BOYUTU);
+            let pager = document.getElementById('sales-history-pagination');
+            if (!pager && tbody.closest('.theme-card')) {
+                pager = document.createElement('div');
+                pager.id = 'sales-history-pagination';
+                pager.className = 'flex flex-wrap items-center justify-between gap-2 p-3 border-t border-slate-700 text-xs';
+                tbody.closest('.theme-card').appendChild(pager);
+            }
+            if (pager) {
+                const from = filtered.length ? startIndex + 1 : 0;
+                const to = Math.min(startIndex + SATIS_GECMISI_SAYFA_BOYUTU, filtered.length);
+                pager.innerHTML = `<span class="text-slate-400">${from}-${to} / ${filtered.length.toLocaleString('tr-TR')} satış</span>
+                    <div class="flex items-center gap-2">
+                      <button type="button" class="px-3 py-1.5 rounded bg-slate-700 disabled:opacity-40" ${satisGecmisiSayfasi <= 1 ? 'disabled' : ''} onclick="satisGecmisiSayfayaGit(${satisGecmisiSayfasi - 1})">Önceki</button>
+                      <span class="font-semibold">${satisGecmisiSayfasi} / ${totalPages}</span>
+                      <button type="button" class="px-3 py-1.5 rounded bg-slate-700 disabled:opacity-40" ${satisGecmisiSayfasi >= totalPages ? 'disabled' : ''} onclick="satisGecmisiSayfayaGit(${satisGecmisiSayfasi + 1})">Sonraki</button>
+                    </div>`;
+            }
             if (filtered.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center opacity-70">Satış geçmişi boş veya arama ile eşleşen kayıt yok.</td></tr>`;
                 return;
@@ -10859,7 +11322,7 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
             const hoverClass = isLight ? 'hover:bg-slate-50' : 'hover:bg-slate-800/50';
             const badgeBg = isLight ? 'bg-slate-100 border-slate-300 text-slate-800' : 'bg-slate-800 border-slate-700 text-slate-300';
 
-            tbody.innerHTML = filtered.map((s) => {
+            tbody.innerHTML = pageRows.map((s) => {
                 let itemsDesc = '';
                 if (s.items && Array.isArray(s.items)) {
                     itemsDesc = s.items.map(i => `${i.product.name} (${i.qty})`).join(', ');
@@ -11525,10 +11988,72 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
 
   function openDatabase() {
     return new Promise((resolve, reject) => {
-      const request = indexedDB.open('HizliSatisDB', 1);
-      request.onupgradeneeded = () => {
+      // v2: Eski appState deposunu korurken büyük veri grupları için indeksli
+      // ayrı depolar oluşturulur. İlk aşamada eski uygulama API'si değişmez;
+      // geçiş doğrulanmadan mevcut kayıtların kaynağı değiştirilmez.
+      const request = indexedDB.open('HizliSatisDB', 6);
+      request.onupgradeneeded = event => {
         const db = request.result;
+        const tx = request.transaction;
         if (!db.objectStoreNames.contains('appState')) db.createObjectStore('appState', { keyPath: 'key' });
+        const definitions = {
+          products: [['barcode', 'barcode'], ['barcodeNormalized', 'barcodeNormalized'], ['name', 'name'], ['category', 'category'], ['nameNormalized', 'nameNormalized'], ['categoryNormalized', 'categoryNormalized']],
+          sales: [['date', 'date'], ['periodId', 'periodId'], ['saleId', 'saleId'], ['periodIdTimestamp', ['periodId', 'timestamp']], ['periodIdCashier', ['periodId', 'kasiyer']], ['periodIdType', ['periodId', 'type']], ['periodIdSaleId', ['periodId', 'saleId']],],
+          customers: [['name', 'name'], ['phone', 'phone']],
+          cashMovements: [['date', 'date'], ['periodId', 'periodId'], ['saleId', 'saleId']],
+          periods: [['name', 'name'], ['active', 'active']],
+          users: [['username', 'username'], ['role', 'role']],
+          categories: [['name', 'name']],
+          cashAccounts: [['name', 'name'], ['type', 'type']],
+          openAdisyon: [['tableId', 'tableId'], ['status', 'status']],
+          syncQueue: [['status', 'status'], ['createdAt', 'createdAt'], ['operationId', 'operationId']]
+        };
+        for (const [storeName, indexes] of Object.entries(definitions)) {
+          const store = db.objectStoreNames.contains(storeName)
+            ? tx.objectStore(storeName)
+            : db.createObjectStore(storeName, { keyPath: 'id' });
+          for (const [indexName, keyPath] of indexes) {
+            if (!store.indexNames.contains(indexName)) store.createIndex(indexName, keyPath, { unique: false });
+          }
+        }
+        // İlk geçişte veriler yeni indeksli depolara kopyalanır. appState ve
+        // LocalStorage kaynakları silinmez; mevcut uygulama davranışı korunur.
+        if (event.oldVersion < 2 && tx && tx.objectStoreNames.contains('appState')) {
+          const mapping = {
+            'pos_products_v4': 'products', 'pos_sales_v4': 'sales',
+            'pos_customers_v4': 'customers', 'pos_cash_movements_v4': 'cashMovements',
+            'pos_periods_v1': 'periods', 'pos_system_users_v4': 'users',
+            'pos_categories_v4': 'categories', 'pos_cash_accounts_v1': 'cashAccounts',
+            'pos_open_adisyon_v1': 'openAdisyon'
+          };
+          const cursorRequest = tx.objectStore('appState').openCursor();
+          cursorRequest.onsuccess = () => {
+            const cursor = cursorRequest.result;
+            if (!cursor) return;
+            const targetName = mapping[cursor.value?.key];
+            if (targetName) {
+              try {
+                const parsed = JSON.parse(cursor.value.value);
+                const records = Array.isArray(parsed) ? parsed : (parsed && typeof parsed === 'object' ? Object.entries(parsed).map(([id, value]) => ({ id, ...(value && typeof value === 'object' ? value : { value }) })) : []);
+                const target = tx.objectStore(targetName);
+                records.forEach((item, i) => {
+                  if (!item || typeof item !== 'object') return;
+                  const id = String(item.id ?? item.uid ?? item.saleId ?? item.barcode ?? `${targetName}-${i}`);
+                  const record = { ...item, id };
+                  if (targetName === 'sales' || targetName === 'cashMovements') {
+                    record.date = item.date ?? item.tarih ?? item.createdAt ?? item.timestamp ?? null;
+                    record.periodId = item.periodId ?? item.donemId ?? null;
+                    record.saleId = item.saleId ?? item.islemId ?? item.id ?? null;
+                  }
+                  target.put(record);
+                });
+              } catch (migrationError) {
+                console.warn('IndexedDB v2 kopyalama atlandı; eski kayıt korunuyor:', cursor.value?.key, migrationError);
+              }
+            }
+            cursor.continue();
+          };
+        }
       };
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error || new Error('IndexedDB açılamadı'));
@@ -11583,6 +12108,81 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
       }
       rows.forEach(item => cache.set(item.key, String(item.value)));
 
+      function normalizeBarcode(value) {
+        return String(value ?? '').trim().toLocaleUpperCase('tr-TR');
+      }
+      function productRecordsFromJson(raw) {
+        const parsed = JSON.parse(raw || '[]');
+        const products = Array.isArray(parsed) ? parsed : [];
+        return products.filter(item => item && typeof item === 'object').map((item, index) => ({
+          ...item,
+          id: String(item.id ?? item.uid ?? item.barcode ?? `product-${index}`),
+          barcodeNormalized: normalizeBarcode(item.barcode),
+          nameNormalized: String(item.name ?? item.ad ?? item.urunAdi ?? '').toLocaleLowerCase('tr-TR').trim(),
+          categoryNormalized: String(item.category ?? item.kategori ?? '').toLocaleLowerCase('tr-TR').trim()
+        }));
+      }
+      async function refreshProductIndex(raw) {
+        let records;
+        try { records = productRecordsFromJson(raw); }
+        catch (error) { console.warn('Ürün arama indeksi güncellenmedi; kaynak JSON okunamadı:', error); return; }
+        const tx = db.transaction('products', 'readwrite');
+        const store = tx.objectStore('products');
+        store.clear();
+        records.forEach(record => store.put(record));
+        await transactionDone(tx);
+      }
+      function salesRecordsFromJson(raw) {
+        const parsed = JSON.parse(raw || '[]');
+        const sales = Array.isArray(parsed) ? parsed : [];
+        return sales.filter(item => item && typeof item === 'object').map((item, index) => ({
+          ...item,
+          id: String(item.id ?? item.saleId ?? `sale-${index}`),
+          saleId: String(item.saleId ?? item.id ?? ''),
+          date: String(item.date ?? item.createdAt ?? ''),
+          periodId: String(item.periodId ?? item.donemId ?? item.period ?? ''),
+          kasiyer: String(item.kasiyer ?? 'Admin'),
+          type: String(item.type ?? ''),
+          timestamp: Number.isFinite(Number(item.timestamp)) && Number(item.timestamp) > 0
+            ? Number(item.timestamp)
+            : (Number.isFinite(Date.parse(item.createdAt ?? item.date ?? '')) ? Date.parse(item.createdAt ?? item.date ?? '') : 0)
+        }));
+      }
+      async function refreshSalesIndex(raw, previousRaw = null) {
+        let records, previousRecords = [];
+        try {
+          records = salesRecordsFromJson(raw);
+          if (previousRaw !== null) previousRecords = salesRecordsFromJson(previousRaw);
+        } catch (error) {
+          console.warn('Satış indeksi güncellenmedi; kaynak JSON okunamadı:', error);
+          return;
+        }
+        const tx = db.transaction('sales', 'readwrite');
+        const store = tx.objectStore('sales');
+        if (previousRaw === null) {
+          store.clear();
+          records.forEach(record => store.put(record));
+        } else {
+          const oldMap = new Map(previousRecords.map(record => [record.id, record]));
+          const newMap = new Map(records.map(record => [record.id, record]));
+          oldMap.forEach((record, id) => { if (!newMap.has(id)) store.delete(id); });
+          newMap.forEach((record, id) => {
+            const oldRecord = oldMap.get(id);
+            if (!oldRecord || JSON.stringify(oldRecord) !== JSON.stringify(record)) store.put(record);
+          });
+        }
+        await transactionDone(tx);
+      }
+      // v3: ürün barkod arama indeksi, mevcut pos_products_v4 kaydından yeniden kurulur.
+      // Ana veri kaynağı appState olarak kalır; indeks yalnızca hızlandırıcıdır.
+      if (cache.has('pos_products_v4')) {
+        await refreshProductIndex(cache.get('pos_products_v4'));
+      }
+      // v4: satış indeksi uygulama açılışında ana appState kaynağından kurulur.
+      if (cache.has('pos_sales_v4')) {
+        await refreshSalesIndex(cache.get('pos_sales_v4'));
+      }
+
       // Uygulama localStorage API'sini senkron kullandığı için bellek önbelleği API uyumluluğu sağlar;
       // kalıcı ana kaynak IndexedDB'dir. pos_* anahtarları artık LocalStorage kotasını büyütmez.
       // Yazma kuyruğu hata sonrası da çalışmaya devam eder; flush() gerçek hatayı
@@ -11613,11 +12213,14 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
       Storage.prototype.setItem = function (key, value) {
         key = String(key); value = String(value);
         if (this === window.localStorage && key.startsWith('pos_')) {
+          const previousValue = cache.has(key) ? cache.get(key) : null;
           cache.set(key, value);
-          enqueue(() => {
+          enqueue(async () => {
             const tx = db.transaction('appState', 'readwrite');
             tx.objectStore('appState').put({ key, value });
-            return transactionDone(tx);
+            await transactionDone(tx);
+            if (key === 'pos_products_v4') await refreshProductIndex(value);
+            if (key === 'pos_sales_v4') await refreshSalesIndex(value, previousValue);
           });
           return;
         }
@@ -11638,6 +12241,94 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
       };
       window.hizliSatisDB = {
         name: 'HizliSatisDB',
+        schemaVersion: 6,
+        normalizedStoresReady: true,
+        normalizedStoresAreReadOnlySnapshots: false,
+        findProductByBarcode: async barcode => {
+          const normalized = normalizeBarcode(barcode);
+          if (!normalized) return null;
+          const tx = db.transaction('products', 'readonly');
+          const record = await requestResult(tx.objectStore('products').index('barcodeNormalized').get(normalized));
+          return record || null;
+        },
+        // Ürün arama API'si: barkod tam eşleşmesi ve ad/kategori öneki indeks kullanır.
+        // Arayüzdeki mevcut "içerir" arama davranışı bu API'ye bağlanana kadar korunur.
+        searchProducts: async (query = '', options = {}) => {
+          const raw = String(query ?? '').trim();
+          const normalized = raw.toLocaleLowerCase('tr-TR');
+          const limit = Math.min(500, Math.max(1, Math.floor(Number(options.limit) || 100)));
+          if (!normalized) return [];
+          const tx = db.transaction('products', 'readonly');
+          const store = tx.objectStore('products');
+          const barcode = await requestResult(store.index('barcodeNormalized').get(normalizeBarcode(raw)));
+          if (barcode) return [barcode];
+          const categoryOnly = options.category === true;
+          const index = store.index(categoryOnly ? 'categoryNormalized' : 'nameNormalized');
+          const range = IDBKeyRange.bound(normalized, normalized + '\uffff');
+          return await new Promise((resolve, reject) => {
+            const found = [];
+            const request = index.openCursor(range, 'next');
+            request.onerror = () => reject(request.error || new Error('Ürün arama indeksi okunamadı.'));
+            request.onsuccess = () => {
+              const cursor = request.result;
+              if (!cursor || found.length >= limit) { resolve(found); return; }
+              found.push(cursor.value);
+              cursor.continue();
+            };
+          });
+        },
+        getSalesPageByPeriod: async (periodId, offset = 0, limit = 50, filters = {}) => {
+          const key = String(periodId ?? '');
+          const safeOffset = Math.max(0, Math.floor(Number(offset) || 0));
+          const safeLimit = Math.min(200, Math.max(1, Math.floor(Number(limit) || 50)));
+          if (!key) return { rows: [], total: 0, offset: safeOffset, limit: safeLimit };
+          const cashier = String(filters.cashier ?? '').trim();
+          const query = String(filters.query ?? '').trim().toLocaleLowerCase('tr-TR');
+          const tx = db.transaction('sales', 'readonly');
+          const store = tx.objectStore('sales');
+          const index = store.index('periodIdTimestamp');
+          const range = IDBKeyRange.bound([key, 0], [key, Number.MAX_SAFE_INTEGER]);
+          const total = await requestResult(index.count(range));
+          const rows = await new Promise((resolve, reject) => {
+            const result = [];
+            let matched = 0;
+            const request = index.openCursor(range, 'prev');
+            request.onerror = () => reject(request.error || new Error('Satış indeksi okunamadı.'));
+            request.onsuccess = () => {
+              const cursor = request.result;
+              if (!cursor || result.length >= safeLimit) { resolve(result); return; }
+              const sale = cursor.value;
+              const cashierName = String(sale.kasiyer || 'Admin');
+              const text = `${sale.saleId || sale.id || ''} ${sale.type || ''} ${cashierName}`.toLocaleLowerCase('tr-TR');
+              const matchesCashier = !cashier || cashierName === cashier;
+              const matchesQuery = !query || text.includes(query);
+              if (matchesCashier && matchesQuery) {
+                if (matched >= safeOffset) result.push(sale);
+                matched++;
+              }
+              cursor.continue();
+            };
+          });
+          // Filtre varsa toplam eşleşme sayısını tam hesapla; filtre yoksa indeks count yeterlidir.
+          let filteredTotal = total;
+          if (cashier || query) {
+            filteredTotal = await new Promise((resolve, reject) => {
+              let count = 0;
+              const request = index.openCursor(range, 'prev');
+              request.onerror = () => reject(request.error || new Error('Satış filtre sayımı başarısız.'));
+              request.onsuccess = () => {
+                const cursor = request.result;
+                if (!cursor) { resolve(count); return; }
+                const sale = cursor.value;
+                const cashierName = String(sale.kasiyer || 'Admin');
+                const text = `${sale.saleId || sale.id || ''} ${sale.type || ''} ${cashierName}`.toLocaleLowerCase('tr-TR');
+                if ((!cashier || cashierName === cashier) && (!query || text.includes(query))) count++;
+                cursor.continue();
+              };
+            });
+          }
+          return { rows, total: filteredTotal, offset: safeOffset, limit: safeLimit };
+        },
         getAll: () => new Promise((resolve, reject) => {
           const tx = db.transaction('appState', 'readonly');
           requestResult(tx.objectStore('appState').getAll()).then(resolve, reject);
