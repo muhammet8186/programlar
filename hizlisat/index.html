@@ -2907,6 +2907,21 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
             })).filter(u => u.name);
         }
 
+        // Firebase dönemleri hem dizi hem de anahtarlı nesne biçiminde gelebilir.
+        // Tek biçime dönüştürerek aynı yerel anahtarlara kalıcı kaydet.
+        function donemleriDiziyeCevir(veri) {
+            const kaynak = Array.isArray(veri) ? veri : (veri && typeof veri === 'object'
+                ? Object.entries(veri).map(([anahtar, deger]) => deger && typeof deger === 'object' ? ({ id: deger.id ?? anahtar, ...deger }) : null)
+                : []);
+            const sonuc = kaynak.filter(d => d && typeof d === 'object').map(d => ({
+                ...d,
+                id: String(d.id ?? d.periodId ?? d.donemId ?? '').trim(),
+                name: String(d.name ?? d.ad ?? d.donemAdi ?? d.title ?? '').trim()
+            })).filter(d => d.id && d.name);
+            const gorulen = new Set();
+            return sonuc.filter(d => { const k = String(d.id); if (gorulen.has(k)) return false; gorulen.add(k); return true; });
+        }
+
         // Çevrimdışı giriş için son başarılı kullanıcı kopyasını ayrı anahtarda da sakla.
         // Ana anahtar boş/bozuksa yedek önbellek kullanılır.
         const yerelKullaniciIlkKaydi = yerelKayitOku('pos_system_users_v4', null);
@@ -2935,8 +2950,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
         // Eski pos_periods_v1 yoksa yedek çevrimdışı önbellek kullanılır.
         const varsayilanDonemListesi = [{ id: 'donem-2026', name: 'Genel Dönem' }];
         const kayitliDonemListesi = yerelKayitOku('pos_periods_v1', null) || yerelKayitOku('pos_periods_offline_cache_v1', null);
-        let donemler = Array.isArray(kayitliDonemListesi) ? kayitliDonemListesi : varsayilanDonemListesi;
-        donemler = donemler.filter(d => d && typeof d === 'object' && d.id && d.name);
+        let donemler = donemleriDiziyeCevir(kayitliDonemListesi);
         if (!donemler.length) donemler = varsayilanDonemListesi;
         // Depolama erişimi engelliyse uygulamanın başlangıçta çökmesini önle.
         let aktifDonemId = yerelKayitOku('pos_active_period_v1', null) || yerelKayitOku('pos_active_period_offline_cache_v1', null) || donemler[0].id;
@@ -3243,8 +3257,9 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 }
                 if (periodsSnap.exists()) {
                     const bulutDonemler = periodsSnap.val();
-                    if (Array.isArray(bulutDonemler) && bulutDonemler.length) {
-                        donemler = bulutDonemler.filter(d => d && d.id && d.name);
+                    const normalizeBulutDonemleri = donemleriDiziyeCevir(bulutDonemler);
+                    if (normalizeBulutDonemleri.length) {
+                        donemler = normalizeBulutDonemleri;
                         donemListesiniYereldeSakla();
                     }
                 }
@@ -3310,7 +3325,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                         const kullaniciListesi = kullanicilariDiziyeCevir(veri);
                         if (kullaniciListesi.length) {
                             sistemKullanicilari = kullaniciListesi;
-                            try { kullaniciOnbelleginiSakla(sistemKullanicilari); } catch (_) {}
+                            kullaniciOnbelleginiSakla(sistemKullanicilari);
                             buluttanVeriAlindi = true;
                         }
                     } else if (Array.isArray(veri)) {
@@ -3398,7 +3413,8 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                     localStorage.setItem('pos_cash_accounts_v1', JSON.stringify(kasaHesaplari));
                     localStorage.setItem('pos_suspended_carts_v4', JSON.stringify(bekleyenSepetler));
                     localStorage.setItem('pos_open_adisyon_v1', JSON.stringify(acikAdisyonlar));
-                    localStorage.setItem('pos_system_users_v4', JSON.stringify(sistemKullanicilari));
+                    kullaniciOnbelleginiSakla(sistemKullanicilari);
+                    donemListesiniYereldeSakla();
                 } catch (_) {}
             }
             } catch (loadError) {
@@ -4720,7 +4736,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                         const ad = normalizeAd(yerel.name);
                         if (ad && !bulutAdlari.has(ad)) birlesik.push(yerel);
                     });
-                    sistemKullanicilari = birlesik;
+                    sistemKullanicilari = kullanicilariDiziyeCevir(birlesik);
                     kullaniciOnbelleginiSakla(sistemKullanicilari);
                     girisDropdownKullanicilariniGoster();
                     return true;
@@ -4730,7 +4746,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 const yerelKullanicilar = kullanicilariDiziyeCevir(sistemKullanicilari);
                 if (yerelKullanicilar.length && window.dbSet) {
                     await window.dbSet(window.dbRef(window.database, `${kok}/sistem_kullanicilari`), yerelKullanicilar);
-                    sistemKullanicilari = yerelKullanicilar;
+                    sistemKullanicilari = kullanicilariDiziyeCevir(yerelKullanicilar);
                     try { kullaniciOnbelleginiSakla(sistemKullanicilari); } catch (_) {}
                     girisDropdownKullanicilariniGoster();
                     console.info('Yerel kullanıcılar (Yönetici dahil) Firebase’e ilk kez kaydedildi.');
@@ -4770,7 +4786,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
             const normalizeKullanici = v => String(v ?? '').trim().toLocaleLowerCase('tr-TR');
             const kullaniciKayitlari = kullanicilariDiziyeCevir(sistemKullanicilari);
             let eslesenKullanici = kullaniciKayitlari.find(u => {
-                const kayitSifresi = String(u?.pass ?? u?.password ?? u?.sifre ?? u?.şifre ?? u?.parola ?? '');
+                const kayitSifresi = String(u?.pass ?? u?.password ?? u?.sifre ?? u?.şifre ?? u?.parola ?? '').trim();
                 return normalizeKullanici(u?.name) === normalizeKullanici(girilenKullaniciAdi) && kayitSifresi === girilenSifre;
             });
             // Sabit Admin/1234 arka kapısı yoktur; yalnızca kayıtlı kullanıcı bilgileri kabul edilir.
@@ -6621,7 +6637,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 const users = kullanicilariDiziyeCevir(snap.val());
                 if (!users.length) return;
                 sistemKullanicilari = users;
-                try { localStorage.setItem('pos_system_users_v4', JSON.stringify(users)); } catch (_) {}
+                try { kullaniciOnbelleginiSakla(users); } catch (_) {}
                 try { sistemKullanicilariTablosunuGuncelle(); girisDropdownKullanicilariniGoster(); } catch (_) {}
             }, error => console.error('Kullanıcılar canlı eşitleme hatası:', error)));
         }
@@ -6820,7 +6836,8 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 localStorage.setItem('pos_cash_accounts_v1', JSON.stringify(kasaHesaplari));
                 localStorage.setItem('pos_suspended_carts_v4', JSON.stringify(bekleyenSepetler));
                 localStorage.setItem('pos_open_adisyon_v1', JSON.stringify(acikAdisyonlar));
-                localStorage.setItem('pos_system_users_v4', JSON.stringify(sistemKullanicilari));
+                kullaniciOnbelleginiSakla(sistemKullanicilari);
+                donemListesiniYereldeSakla();
                 firebaseDurumunuYerelKaydaYaz();
                 localStorage.setItem('pos_system_settings_v4', JSON.stringify(sistemAyarlari));
             } catch (hata) {
@@ -11335,6 +11352,8 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
                         sistemKullanicilari.push({ id: 'u-' + Date.now(), name, pass, role, permissions });
                     }
 
+                    // Kullanıcı ekleme/düzenleme anında çevrimdışı önbelleğe de yazılır.
+                    kullaniciOnbelleginiSakla(sistemKullanicilari);
                     durumuKaydet();
                     modalKapat('modal-system-user');
                     sistemKullanicilariTablosunuGuncelle();
