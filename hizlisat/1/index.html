@@ -2169,6 +2169,15 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                             <input accept=".json" class="hidden" id="backup-file-input" onchange="yedegiGeriYukle(event)" type="file"/>
 </label>
 </div>
+<div class="border-t border-slate-700 pt-3 mt-3 space-y-2">
+  <div class="text-xs font-bold text-cyan-300"><i class="fa-solid fa-database mr-1"></i> IndexedDB Tam Yedekleme (Bilgisayarlar Arası Aktarım)</div>
+  <p class="text-[11px] text-slate-400">Ürün, satış, müşteri, kasa, dönem, açık adisyon ve cihaz ayarlarını tarayıcının IndexedDB veritabanından dışa aktarır. Yönetici kullanıcı/parola kayıtları güvenlik nedeniyle yedeğe alınmaz; geri yüklemede bu cihazdaki kullanıcı hesapları korunur.</p>
+  <div class="flex flex-col sm:flex-row gap-3">
+    <button type="button" onclick="indexedDBTamYedekle()" class="flex-1 bg-cyan-700 hover:bg-cyan-600 text-white font-bold py-2.5 px-3 rounded text-xs"><i class="fa-solid fa-database mr-1"></i> IndexedDB Yedeği İndir</button>
+    <label class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold py-2.5 px-3 rounded text-xs flex items-center justify-center gap-2 cursor-pointer"><i class="fa-solid fa-file-import text-cyan-400"></i> IndexedDB Yedeğini Geri Yükle<input id="indexeddb-backup-file" class="hidden" type="file" accept=".json,application/json" onchange="indexedDBYedeginiGeriYukle(event)"></label>
+  </div>
+  <p class="text-[10px] text-amber-300">Uyarı: Geri yükleme hedef bilgisayardaki mevcut işletme verilerinin üzerine yazar. İşlemden önce hedef bilgisayarda da yedek alın.</p>
+</div>
 </div></div>
 <div class="theme-card bg-slate-900 p-4 rounded-lg border border-red-900/60 shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
 <div class="min-w-0">
@@ -3864,6 +3873,135 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
             reader.readAsText(file);
         }
 
+        // IndexedDB taşınabilir yedeği: appState ana kaynağını ve indeks depolarını birlikte taşır.
+        // Kullanıcı parola kayıtları dışarı aktarılmaz; hedef cihazdaki hesaplar korunur.
+        const HIZLI_IDB_YEDEK_META = 'HIZLI_SATIS_INDEXEDDB_BACKUP_V1';
+        const HIZLI_IDB_DB_NAME = 'HizliSatisDB';
+        const HIZLI_IDB_SCHEMA_VERSION = 6;
+        const HIZLI_IDB_USER_KEY = 'pos_system_users_v4';
+        function indexedDBVeritabaniAc() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(HIZLI_IDB_DB_NAME);
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error || new Error('IndexedDB açılamadı.'));
+                request.onblocked = () => reject(new Error('Veritabanı başka bir sekmede kullanımda.'));
+            });
+        }
+        async function indexedDBTamYedekle() {
+            try {
+                if (window.hizliSatisDB?.flush) await window.hizliSatisDB.flush();
+                const db = await indexedDBVeritabaniAc();
+                try {
+                    if (db.version !== HIZLI_IDB_SCHEMA_VERSION) throw new Error('IndexedDB sürümü beklenen sürümle eşleşmiyor.');
+                    const storeNames = Array.from(db.objectStoreNames).sort();
+                    const tx = db.transaction(storeNames, 'readonly');
+                    const stores = {};
+                    await Promise.all(storeNames.map(name => new Promise((resolve, reject) => {
+                        const request = tx.objectStore(name).getAll();
+                        request.onsuccess = () => { stores[name] = request.result || []; resolve(); };
+                        request.onerror = () => reject(request.error || new Error(name + ' deposu okunamadı.'));
+                    })));
+                    // Kullanıcı/parola deposu ve appState içindeki kullanıcı anahtarı taşınmaz.
+                    if (Array.isArray(stores.users)) stores.users = [];
+                    if (Array.isArray(stores.appState)) stores.appState = stores.appState.filter(row => row?.key !== HIZLI_IDB_USER_KEY);
+                    const payload = {
+                        format: HIZLI_IDB_YEDEK_META,
+                        exportedAt: new Date().toISOString(),
+                        database: HIZLI_IDB_DB_NAME,
+                        schemaVersion: HIZLI_IDB_SCHEMA_VERSION,
+                        storeNames,
+                        stores,
+                        security: { userAccountsIncluded: false, note: 'Kullanıcı hesapları ve parolalar güvenlik nedeniyle dışa aktarılmadı.' }
+                    };
+                    const blob = new Blob([JSON.stringify(payload)], { type: 'application/json;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `hizli_satis_indexeddb_yedek_${new Date().toISOString().slice(0,10)}.json`;
+                    document.body.appendChild(a); a.click(); a.remove();
+                    setTimeout(() => URL.revokeObjectURL(url), 1500);
+                    islemBildirimiGoster('IndexedDB yedeği indirilmeye hazırlandı.');
+                } finally { db.close(); }
+            } catch (error) {
+                console.error('IndexedDB yedekleme hatası:', error);
+                alert('IndexedDB yedeği oluşturulamadı: ' + (error?.message || error));
+            }
+        }
+        function indexedDBYedeginiGeriYukle(event) {
+            const input = event?.target;
+            const file = input?.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onerror = () => { alert('Yedek dosyası okunamadı.'); if (input) input.value = ''; };
+            reader.onload = () => {
+                let parsed;
+                try {
+                    parsed = JSON.parse(reader.result);
+                    const expectedStores = ['appState','products','sales','customers','cashMovements','periods','users','categories','cashAccounts','openAdisyon','syncQueue'].sort();
+                    const incomingNames = Array.isArray(parsed?.storeNames) ? parsed.storeNames.slice().sort() : [];
+                    const valid = parsed?.format === HIZLI_IDB_YEDEK_META
+                        && parsed.database === HIZLI_IDB_DB_NAME
+                        && Number(parsed.schemaVersion) === HIZLI_IDB_SCHEMA_VERSION
+                        && JSON.stringify(incomingNames) === JSON.stringify(expectedStores)
+                        && parsed.stores && typeof parsed.stores === 'object'
+                        && expectedStores.every(name => Array.isArray(parsed.stores[name]));
+                    if (!valid) throw new Error('Dosya biçimi veya IndexedDB sürümü uyumlu değil. Mevcut veriler korunmuştur.');
+                    if (file.size > 150 * 1024 * 1024) throw new Error('Yedek dosyası 150 MB sınırını aşıyor.');
+                    const appRows = parsed.stores.appState;
+                    if (appRows.some(row => !row || typeof row.key !== 'string' || typeof row.value !== 'string')) throw new Error('appState kayıt yapısı geçersiz.');
+                    const invalidStores = expectedStores.filter(name => name !== 'appState' && parsed.stores[name].some(row => !row || typeof row !== 'object' || Array.isArray(row) || row.id === undefined || row.id === null));
+                    if (invalidStores.length) throw new Error('Geçersiz kayıt bulunan depolar: ' + invalidStores.join(', '));
+                    onayModaliniGoster(
+                        'IndexedDB Yedeğini Geri Yükle',
+                        'Bu işlem hedef cihazdaki ürün, satış, müşteri, kasa, dönem, açık adisyon, eşitleme kuyruğu ve yerel ayar verilerini yedek dosyasındaki kayıtlarla değiştirecek. Bu cihazdaki kullanıcı hesapları/parolaları korunacak. İşlemden önce mevcut cihazda yedek aldığınızdan emin olun. Devam edilsin mi?',
+                        async () => {
+                            let db;
+                            try {
+                                if (window.hizliSatisDB?.flush) await window.hizliSatisDB.flush();
+                                db = await indexedDBVeritabaniAc();
+                                const currentNames = Array.from(db.objectStoreNames).sort();
+                                if (db.version !== HIZLI_IDB_SCHEMA_VERSION || JSON.stringify(currentNames) !== JSON.stringify(expectedStores)) throw new Error('Bu uygulamadaki veritabanı şeması yedekle aynı değil. Önce uygulamayı güncelleyin.');
+                                // Hedef cihazdaki kullanıcı hesaplarını ve parola kayıtlarını önce oku.
+                                const readTx = db.transaction(['appState', 'users'], 'readonly');
+                                const localUserState = await new Promise((resolve, reject) => {
+                                    const request = readTx.objectStore('appState').get(HIZLI_IDB_USER_KEY);
+                                    request.onsuccess = () => resolve(request.result || null);
+                                    request.onerror = () => reject(request.error || new Error('Yerel kullanıcı ayarları okunamadı.'));
+                                });
+                                const localUsers = await new Promise((resolve, reject) => {
+                                    const request = readTx.objectStore('users').getAll();
+                                    request.onsuccess = () => resolve(request.result || []);
+                                    request.onerror = () => reject(request.error || new Error('Yerel kullanıcı listesi okunamadı.'));
+                                });
+                                const tx = db.transaction(expectedStores, 'readwrite');
+                                for (const name of expectedStores) {
+                                    const store = tx.objectStore(name);
+                                    store.clear();
+                                    if (name === 'users') {
+                                        localUsers.forEach(record => store.put(record));
+                                        continue;
+                                    }
+                                    for (const record of parsed.stores[name]) store.put(record);
+                                }
+                                if (localUserState) tx.objectStore('appState').put(localUserState);
+                                await new Promise((resolve, reject) => {
+                                    tx.oncomplete = resolve;
+                                    tx.onerror = tx.onabort = () => reject(tx.error || new Error('Geri yükleme işlemi tamamlanamadı.'));
+                                });
+                                alert('IndexedDB yedeği başarıyla geri yüklendi. Uygulama yeniden açılıyor.');
+                                location.reload();
+                            } catch (error) {
+                                console.error('IndexedDB geri yükleme hatası:', error);
+                                alert('Geri yükleme başarısız: ' + (error?.message || error) + '\nMevcut veriler mümkün olduğunca korunmuştur.');
+                            } finally { if (db) db.close(); }
+                        }
+                    );
+                } catch (error) { alert('Yedek doğrulanamadı: ' + (error?.message || error)); }
+                finally { if (input) input.value = ''; }
+            };
+            reader.readAsText(file);
+        }
+
         function veresiyeExcelAktar() {
             const sortedMusteriler = [...musteriler].sort((a,b) => a.name.localeCompare(b.name, 'tr'));
             const data = sortedMusteriler.map((c, i) => ({
@@ -4617,9 +4755,26 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                         if (!cfg || !cfg.databaseURL) throw new Error('Firebase bağlantı bilgileri bulunamadı; bulut verileri silinmedi.');
                         const baglandi = typeof window.firebaseBaglantisiniYenile === 'function' && await window.firebaseBaglantisiniYenile(cfg);
                         if (!baglandi || !window.database || !window.dbRemove || !window.dbRef) throw new Error('Firebase’e bağlanılamadı; bulut verileri silinmedi. İnternet ve Firebase kurallarını kontrol edin.');
-                        await window.dbRemove(window.dbRef(window.database, eskiKok));
+                        // Önce mutfak ayarları dinleyicisini durdur. Kök silinince gelen
+                        // boş snapshot eski yerel ayarları Firebase'e yeniden yazmamalı.
+                        mutfakBulutAyarSilmeDevamEdiyor = true;
+                        if (mutfakBulutAyarDinleyicisi) {
+                            try { mutfakBulutAyarDinleyicisi(); } catch (_) {}
+                            mutfakBulutAyarDinleyicisi = null;
+                        }
+                        const rootRef = window.dbRef(window.database, eskiKok);
+                        await window.dbRemove(rootRef);
+                        // Silme sonucunu ayrıca okuyarak mutfak dahil kökün tamamen kalktığını doğrula.
+                        if (window.dbGet) {
+                            const silmeKontrolu = await window.dbGet(rootRef);
+                            if (silmeKontrolu && typeof silmeKontrolu.exists === 'function' && silmeKontrolu.exists()) {
+                                throw new Error('Firebase kökü silme işleminden sonra hâlâ mevcut görünüyor. Firebase izinlerini kontrol edin.');
+                            }
+                        }
                         yerelFormuTemizle();
                     } catch (hata) {
+                        mutfakBulutAyarSilmeDevamEdiyor = false;
+                        if (typeof mutfakBulutAyarEsitlemesiniBaslat === 'function') mutfakBulutAyarEsitlemesiniBaslat();
                         console.error('Firebase bulut verileri silinemedi:', hata);
                         onayModaliniGoster('Bulut verileri silinemedi', (hata && hata.message) || 'Firebase verileri silinemedi. Bağlantıyı ve silme izinlerini kontrol edin.', null, true);
                     }
@@ -6904,6 +7059,9 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
         const MUTFAK_BULUT_AYAR_YOLU = 'mutfak_bolum_ayarlar_v1';
         let mutfakBulutAyarDinleyicisi = null;
         let mutfakBulutIlkSnapshot = true;
+        // Firebase kökü silinirken "ilk snapshot boş" olayı yerel mutfak ayarlarını
+        // tekrar buluta yazıp silinen düğümü yeniden oluşturmamalı.
+        let mutfakBulutAyarSilmeDevamEdiyor = false;
         function mutfakBolumTercihleriniOku(){try{return JSON.parse(localStorage.getItem(MUTFAK_BOLUM_AYAR_KEY)||'{}')||{};}catch(_){return {};}}
         function mutfakBulutAyarVerisiniOlustur(){
             let sound=false, print=false;
@@ -6936,10 +7094,14 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
         }
         function mutfakBulutAyarEsitlemesiniBaslat(){
             if(mutfakBulutAyarDinleyicisi){ try{mutfakBulutAyarDinleyicisi();}catch(_){} mutfakBulutAyarDinleyicisi=null; }
+            if(mutfakBulutAyarSilmeDevamEdiyor) return;
             if(!(sistemAyarlari?.firebaseAktif && window.firebaseReady && window.database && window.dbOnValue && window.dbRef)) return;
             const path=`${kokDugumGetir()}/${MUTFAK_BULUT_AYAR_YOLU}`;
             mutfakBulutIlkSnapshot=true;
             mutfakBulutAyarDinleyicisi=window.dbOnValue(window.dbRef(window.database,path),snapshot=>{
+                // Kök silme işlemi sırasında boş snapshot gelmesi beklenen durumdur.
+                // Bu durumda yerel tercihleri yeniden yazmak silme işlemini geri alır.
+                if(mutfakBulutAyarSilmeDevamEdiyor) return;
                 if(snapshot.exists()) mutfakBulutAyarlariniUygula(snapshot.val());
                 else if(mutfakBulutIlkSnapshot) mutfakAyarlariniBulutaGonder();
                 mutfakBulutIlkSnapshot=false;

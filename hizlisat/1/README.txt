@@ -191,3 +191,35 @@ ONEMLI SINIRLAR:
 - 5.000/30.000 kayitli canli performans testi bu ortamda yapilmadi.
 - Firebase gercek proje, iki cihaz, yazici ve barkod okuyucu baglantisi test edilmedi.
 - Bu nedenle bu paket "statik kontrol + manuel kabul testi plani" olarak degerlendirilmeli; tum senaryolarin basarili oldugu iddia edilmemelidir.
+
+
+FIREBASE TEMIZLEME DUZELTMESI
+- Sorun: Firebase kok dugumu silinince mutfak ayarlari onValue dinleyicisi bos snapshot aliyor ve ilk snapshot bos oldugunda yerel mutfak tercihlerini yeniden Firebase'e yazabiliyordu.
+- Duzeltme: Bulut kokunu silmeden once mutfak ayarlari dinleyicisi durdurulur ve silme boyunca geri-yazma korumasi etkinlestirilir.
+- Silme tamamlandiktan sonra Firebase kokunun artik bulunmadigi dbGet ile kontrol edilir (API mevcutsa).
+- Silme basarisiz olursa koruma kaldirilir ve mutfak ayar dinleyicisi tekrar baslatilir.
+- Yerel form temizleme davranisi korunur; cihazdaki urun/satis/kasa verileri bu islemde silinmez.
+- Service Worker onbellegi v30 yapildi.
+TEST SINIRI:
+- Statik kod kontrolu yapilmistir. Canli Firebase projesinde gercek silme testi bu ortamda yapilmamistir.
+
+INDEXEDDB TAM YEDEKLEME / BASKA BILGISAYARA AKTARIM (v31)
+- Ayarlar > Yerel Yedekleme & Geri Yukleme bolumune ayri "IndexedDB Yedegi Indir" ve "IndexedDB Yedegini Geri Yukle" kontrolleri eklendi.
+- Yeni yedek; HizliSatisDB veritabanindaki appState, products, sales, customers, cashMovements, periods, users, categories, cashAccounts, openAdisyon ve syncQueue depolarini JSON dosyasina aktarir.
+- appState ana veri kaynagi ve indeks depolari birlikte yedeklenir. Boylece urun/satis/musteri/kasa/donem/acik adisyon ve pos_* yerel ayarlari bilgisayarlar arasinda tasinabilir.
+- Kullanici hesaplari/parolalari guvenlik nedeniyle yedek dosyasina eklenmez. Geri yuklemede hedef bilgisayardaki mevcut kullanici hesaplari korunur.
+- Geri yukleme veritabaninin sema surumu ve depo adlarini dogrular; uyumsuz dosyayi uygulamaz. Geri yukleme mevcut hedef cihaz verilerinin uzerine yazar ve islem oncesi acik onay ister.
+- syncQueue de yedeklenir. Yedek eski cihazda bekleyen Firebase islemleri iceriyorsa hedef cihaz internete baglandiginda bu kuyruk tekrar islenebilir; ayni Firebase projesine aktarimdan once esitleme durumunu kontrol edin.
+- Firebase bulut verileri bu dosyanin icine dahil edilmez; Firebase ayarlari ve bulut senkronizasyonu uygulamanin mevcut kurallarina tabidir.
+
+BASKA BILGISAYARA AKTARIM ADIMLARI
+1. Kaynak bilgisayarda uygulamayi acin, Ayarlar > Yerel Yedekleme bolumune girin.
+2. "IndexedDB Yedegi Indir" dugmesine basin ve JSON dosyasini kaydedin.
+3. JSON dosyasini hedef bilgisayara kopyalayin. Hedefte ayni uygulama surumunu acin.
+4. Hedefte once bos/kurulum durumunu kontrol edin ve gerekirse hedef bilgisayarin mevcut verilerini de yedekleyin.
+5. "IndexedDB Yedegini Geri Yukle" ile dosyayi secin ve onaylayin. Islem bitince sayfa yenilenir.
+6. Urun, satis, cari, kasa, donem ve mutfak ayarlarini kontrol edin. Firebase aciksa senkronizasyon durumunu da kontrol edin.
+
+TEST SINIRI
+- Bu paket icin JavaScript sozdizimi, HTML ID benzersizligi ve ZIP butunlugu kontrolleri yapildi.
+- Gercek iki bilgisayar arasinda tarayici IndexedDB aktarimi, canli Firebase senkronizasyonu, yazici/barkod okuyucu ve tum is akislari burada canli olarak test edilmedi. Ilk aktarimi once test/ikincil cihazda deneyin ve kaynak cihazdaki orijinal yedegi silmeyin.
