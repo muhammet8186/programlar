@@ -2171,12 +2171,12 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
 </div>
 <div class="border-t border-slate-700 pt-3 mt-3 space-y-2">
   <div class="text-xs font-bold text-cyan-300"><i class="fa-solid fa-database mr-1"></i> IndexedDB Tam Yedekleme (Bilgisayarlar Arası Aktarım)</div>
-  <p class="text-[11px] text-slate-400">Ürün, satış, müşteri, kasa, dönem, açık adisyon ve cihaz ayarlarını tarayıcının IndexedDB veritabanından dışa aktarır. Yönetici kullanıcı/parola kayıtları güvenlik nedeniyle yedeğe alınmaz; geri yüklemede bu cihazdaki kullanıcı hesapları korunur.</p>
+  <p class="text-[11px] text-slate-400">Ürün, satış, müşteri, kasa, dönem, açık adisyon, eşitleme kuyruğu, kullanıcı hesapları/yetkileri ve uygulama ayarlarını yedekler. Oturum ve geçici erişim anahtarları aktarılmaz.</p>
   <div class="flex flex-col sm:flex-row gap-3">
     <button type="button" onclick="indexedDBTamYedekle()" class="flex-1 bg-cyan-700 hover:bg-cyan-600 text-white font-bold py-2.5 px-3 rounded text-xs"><i class="fa-solid fa-database mr-1"></i> IndexedDB Yedeği İndir</button>
     <label class="flex-1 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold py-2.5 px-3 rounded text-xs flex items-center justify-center gap-2 cursor-pointer"><i class="fa-solid fa-file-import text-cyan-400"></i> IndexedDB Yedeğini Geri Yükle<input id="indexeddb-backup-file" class="hidden" type="file" accept=".json,application/json" onchange="indexedDBYedeginiGeriYukle(event)"></label>
   </div>
-  <p class="text-[10px] text-amber-300">Uyarı: Geri yükleme hedef bilgisayardaki mevcut işletme verilerinin üzerine yazar. İşlemden önce hedef bilgisayarda da yedek alın.</p>
+  <p class="text-[10px] text-amber-300">Güvenlik: Yedek dosyası kullanıcı parolalarını da içerir; dosyayı kimseyle paylaşmayın. Geri yükleme hedef cihazdaki işletme verilerini ve kullanıcı hesaplarını yedektekiyle değiştirir. Önce hedef cihazın yedeğini alın.</p>
 </div>
 </div></div>
 <div class="theme-card bg-slate-900 p-4 rounded-lg border border-red-900/60 shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -3901,9 +3901,14 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                         request.onsuccess = () => { stores[name] = request.result || []; resolve(); };
                         request.onerror = () => reject(request.error || new Error(name + ' deposu okunamadı.'));
                     })));
-                    // Kullanıcı/parola deposu ve appState içindeki kullanıcı anahtarı taşınmaz.
-                    if (Array.isArray(stores.users)) stores.users = [];
-                    if (Array.isArray(stores.appState)) stores.appState = stores.appState.filter(row => row?.key !== HIZLI_IDB_USER_KEY);
+                    // Tam aktarım: kullanıcı kayıtları ve yetkiler de dahil edilir.
+                    // Oturum/token benzeri geçici anahtarlar dışarı aktarılmaz.
+                    const localStorageExtras = {};
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const key = localStorage.key(i);
+                        if (!key || key.startsWith('pos_') || /(session|token|auth|credential)/i.test(key)) continue;
+                        try { localStorageExtras[key] = localStorage.getItem(key); } catch (_) {}
+                    }
                     const payload = {
                         format: HIZLI_IDB_YEDEK_META,
                         exportedAt: new Date().toISOString(),
@@ -3911,7 +3916,8 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                         schemaVersion: HIZLI_IDB_SCHEMA_VERSION,
                         storeNames,
                         stores,
-                        security: { userAccountsIncluded: false, note: 'Kullanıcı hesapları ve parolalar güvenlik nedeniyle dışa aktarılmadı.' }
+                        localStorageExtras,
+                        security: { userAccountsIncluded: true, passwordsIncluded: true, note: 'Kullanıcı hesapları ve parolaları yedek dosyasına dahildir. Dosyayı gizli ve güvenli saklayın.' }
                     };
                     const blob = new Blob([JSON.stringify(payload)], { type: 'application/json;charset=utf-8' });
                     const url = URL.createObjectURL(blob);
@@ -3944,7 +3950,8 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                         && Number(parsed.schemaVersion) === HIZLI_IDB_SCHEMA_VERSION
                         && JSON.stringify(incomingNames) === JSON.stringify(expectedStores)
                         && parsed.stores && typeof parsed.stores === 'object'
-                        && expectedStores.every(name => Array.isArray(parsed.stores[name]));
+                        && expectedStores.every(name => Array.isArray(parsed.stores[name]))
+                        && parsed.localStorageExtras && typeof parsed.localStorageExtras === 'object' && !Array.isArray(parsed.localStorageExtras);
                     if (!valid) throw new Error('Dosya biçimi veya IndexedDB sürümü uyumlu değil. Mevcut veriler korunmuştur.');
                     if (file.size > 150 * 1024 * 1024) throw new Error('Yedek dosyası 150 MB sınırını aşıyor.');
                     const appRows = parsed.stores.appState;
@@ -3961,34 +3968,22 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                                 db = await indexedDBVeritabaniAc();
                                 const currentNames = Array.from(db.objectStoreNames).sort();
                                 if (db.version !== HIZLI_IDB_SCHEMA_VERSION || JSON.stringify(currentNames) !== JSON.stringify(expectedStores)) throw new Error('Bu uygulamadaki veritabanı şeması yedekle aynı değil. Önce uygulamayı güncelleyin.');
-                                // Hedef cihazdaki kullanıcı hesaplarını ve parola kayıtlarını önce oku.
-                                const readTx = db.transaction(['appState', 'users'], 'readonly');
-                                const localUserState = await new Promise((resolve, reject) => {
-                                    const request = readTx.objectStore('appState').get(HIZLI_IDB_USER_KEY);
-                                    request.onsuccess = () => resolve(request.result || null);
-                                    request.onerror = () => reject(request.error || new Error('Yerel kullanıcı ayarları okunamadı.'));
-                                });
-                                const localUsers = await new Promise((resolve, reject) => {
-                                    const request = readTx.objectStore('users').getAll();
-                                    request.onsuccess = () => resolve(request.result || []);
-                                    request.onerror = () => reject(request.error || new Error('Yerel kullanıcı listesi okunamadı.'));
-                                });
+                                // Tüm depolar, kullanıcılar ve izin kayıtları dahil yedekten geri yüklenir.
                                 const tx = db.transaction(expectedStores, 'readwrite');
                                 for (const name of expectedStores) {
                                     const store = tx.objectStore(name);
                                     store.clear();
-                                    if (name === 'users') {
-                                        localUsers.forEach(record => store.put(record));
-                                        continue;
-                                    }
                                     for (const record of parsed.stores[name]) store.put(record);
                                 }
-                                if (localUserState) tx.objectStore('appState').put(localUserState);
                                 await new Promise((resolve, reject) => {
                                     tx.oncomplete = resolve;
                                     tx.onerror = tx.onabort = () => reject(tx.error || new Error('Geri yükleme işlemi tamamlanamadı.'));
                                 });
-                                alert('IndexedDB yedeği başarıyla geri yüklendi. Uygulama yeniden açılıyor.');
+                                for (const [key, value] of Object.entries(parsed.localStorageExtras || {})) {
+                                    if (!key || key.startsWith('pos_') || /(session|token|auth|credential)/i.test(key)) continue;
+                                    try { Storage.prototype.setItem.call(localStorage, key, String(value ?? '')); } catch (storageError) { console.warn('Ek ayar geri yüklenemedi:', key, storageError); }
+                                }
+                                alert('Tam sistem yedeği başarıyla geri yüklendi. Kullanıcılar ve ayarlar da aktarıldı. Uygulama yeniden açılıyor.');
                                 location.reload();
                             } catch (error) {
                                 console.error('IndexedDB geri yükleme hatası:', error);
