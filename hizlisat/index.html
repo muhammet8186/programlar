@@ -2380,10 +2380,10 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
 <div class="fixed inset-0 bg-black/85 backdrop-blur-md hidden items-center justify-center p-3 z-[230]" id="modal-sales-delete-auth">
 <div class="theme-card bg-slate-900 border border-amber-500/40 w-full max-w-xl max-h-[94vh] overflow-y-auto rounded-xl p-4 sm:p-5 space-y-3 shadow-2xl">
 <div class="flex items-center justify-between gap-2 border-b border-slate-700 pb-2"><h3 class="text-sm font-bold text-amber-300"><i class="fa-solid fa-clipboard-list mr-1"></i> Satış Yönetimi</h3><button type="button" class="text-slate-400" onclick="modalKapat('modal-sales-delete-auth')" aria-label="Kapat"><i class="fa-solid fa-xmark"></i></button></div>
-<p class="text-xs text-slate-300">Satışlar silinmez; iptal edilmiş olarak işaretlenir ve geçmişte görünmeye devam eder. İptal işlemi satış raporlarından ve mutfak kuyruğundan çıkarır. Stok, kasa ve cari hareketleri otomatik değiştirilmez; gerekiyorsa iade/finansal düzeltme ayrıca yapılmalıdır.</p>
+<p class="text-xs text-slate-300">Satışlar iptal edilebilir veya yönetici onayıyla kalıcı olarak silinebilir. Kalıcı silme geri alınamaz; stok, kasa ve cari hareketleri otomatik değiştirilmez. Gerekli finansal düzeltmeleri ayrıca yapın.</p>
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
 <label class="text-xs text-slate-300">İşlem kapsamı<select id="sales-manage-scope" onchange="satisYonetimOnizleGuncelle()" class="theme-input mt-1 w-full bg-slate-950 border border-slate-700 rounded p-2.5"><option value="selected">Listeden seçilen satışlar</option><option value="day">Belirli bir gün</option><option value="range">Tarih aralığı</option><option value="all">Aktif dönemdeki tüm satışlar</option></select></label>
-<label class="text-xs text-slate-300">İşlem<select id="sales-manage-action" onchange="satisYonetimOnizleGuncelle()" class="theme-input mt-1 w-full bg-slate-950 border border-slate-700 rounded p-2.5"><option value="cancel">İptal edilmiş olarak işaretle</option><option value="restore">İptali geri al</option></select></label>
+<label class="text-xs text-slate-300">İşlem<select id="sales-manage-action" onchange="satisYonetimOnizleGuncelle()" class="theme-input mt-1 w-full bg-slate-950 border border-slate-700 rounded p-2.5"><option value="cancel">İptal edilmiş olarak işaretle</option><option value="restore">İptali geri al</option><option value="delete">Tamamen sil (kalıcı)</option></select></label>
 <label id="sales-manage-day-wrap" class="hidden text-xs text-slate-300">Tarih<input id="sales-manage-day" type="date" onchange="satisYonetimOnizleGuncelle()" class="theme-input mt-1 w-full bg-slate-950 border border-slate-700 rounded p-2.5"></label>
 <div id="sales-manage-range-wrap" class="hidden grid grid-cols-2 gap-2"><label class="text-xs text-slate-300">Başlangıç<input id="sales-manage-from" type="date" onchange="satisYonetimOnizleGuncelle()" class="theme-input mt-1 w-full bg-slate-950 border border-slate-700 rounded p-2"></label><label class="text-xs text-slate-300">Bitiş<input id="sales-manage-to" type="date" onchange="satisYonetimOnizleGuncelle()" class="theme-input mt-1 w-full bg-slate-950 border border-slate-700 rounded p-2"></label></div>
 </div>
@@ -12471,6 +12471,7 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
                 const to = document.getElementById('sales-manage-to')?.value || '';
                 rows = rows.filter(s => { const d = satisYonetimTarihAraliginiOku(s.date || s.timestamp || s.createdAt); return d && (!from || d >= from) && (!to || d <= to); });
             }
+            if (action === 'delete') return rows;
             return rows.filter(s => action === 'restore' ? satisDurumuIptalMi(s) : !satisDurumuIptalMi(s));
         }
         function satisYonetimOnizleGuncelle() {
@@ -12483,7 +12484,7 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
             const total = rows.reduce((sum,s) => sum + (Number(s.total)||0), 0);
             const preview = document.getElementById('sales-manage-preview');
             const action = document.getElementById('sales-manage-action')?.value || 'cancel';
-            if (preview) preview.innerHTML = `<b class="text-white">${rows.length.toLocaleString('tr-TR')} satış</b> · Toplam tutar: <b class="text-white">₺${total.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})}</b><br><span class="text-amber-300">${action === 'restore' ? 'İptal durumu geri alınacak.' : 'Seçilen satışlar iptal edilmiş olarak işaretlenecek.'}</span>`;
+            if (preview) preview.innerHTML = `<b class="text-white">${rows.length.toLocaleString('tr-TR')} satış</b> · Toplam tutar: <b class="text-white">₺${total.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})}</b><br><span class="${action === 'delete' ? 'text-red-300' : 'text-amber-300'}">${action === 'restore' ? 'İptal durumu geri alınacak.' : action === 'delete' ? 'Seçilen satışlar kalıcı olarak silinecek; geri getirilemez.' : 'Seçilen satışlar iptal edilmiş olarak işaretlenecek.'}</span>`;
         }
         function satisYonetimModaliniAc() {
             if (!islemYetkisiGerekli('sales_cancel', 'Satış yönetimi için yetkiniz yok.')) return;
@@ -12509,27 +12510,41 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
             const rows = satisYonetimHedefleriniGetir();
             if (!rows.length) { onayModaliniGoster('Satış Bulunamadı', 'Seçilen kapsamda işleme uygun satış yok. Seçili satışlar için liste ekranında fişleri işaretleyin.', null, true); return; }
             const reason = String(document.getElementById('sales-manage-reason')?.value || '').trim();
-            if (!reason) { onayModaliniGoster('İşlem Nedeni Gerekli', 'Lütfen iptal veya geri alma nedenini yazın.', null, true); return; }
+            if (!reason) { onayModaliniGoster('İşlem Nedeni Gerekli', 'Lütfen işlem nedenini yazın.', null, true); return; }
             const action = document.getElementById('sales-manage-action')?.value || 'cancel';
             const actor = aktifKullaniciAdi || manager.name || manager.username || 'Yönetici';
             const now = Date.now();
-            rows.forEach(sale => {
-                if (!Array.isArray(sale.statusHistory)) sale.statusHistory = [];
-                if (action === 'cancel') {
-                    sale.status = 'cancelled'; sale.cancelled = true; sale.cancelledAt = now; sale.cancelledBy = actor; sale.cancelReason = reason;
-                    sale.statusHistory.push({status:'cancelled', at:now, by:actor, reason});
+            const finish = () => {
+                if (action === 'delete') {
+                    const ids = new Set(rows.map(s => String(s.id)));
+                    satisGecmisi = (Array.isArray(satisGecmisi) ? satisGecmisi : []).filter(s => !ids.has(String(s.id)));
                 } else {
-                    sale.status = 'completed'; sale.cancelled = false; sale.reinstatedAt = now; sale.reinstatedBy = actor; sale.reinstatementReason = reason;
-                    sale.statusHistory.push({status:'reinstated', at:now, by:actor, reason});
+                    rows.forEach(sale => {
+                        if (!Array.isArray(sale.statusHistory)) sale.statusHistory = [];
+                        if (action === 'cancel') {
+                            sale.status = 'cancelled'; sale.cancelled = true; sale.cancelledAt = now; sale.cancelledBy = actor; sale.cancelReason = reason;
+                            sale.statusHistory.push({status:'cancelled', at:now, by:actor, reason});
+                        } else {
+                            sale.status = 'completed'; sale.cancelled = false; sale.reinstatedAt = now; sale.reinstatedBy = actor; sale.reinstatementReason = reason;
+                            sale.statusHistory.push({status:'reinstated', at:now, by:actor, reason});
+                        }
+                    });
                 }
-            });
-            const count = rows.length;
-            const verb = action === 'restore' ? 'iptali geri alındı' : 'iptal edildi';
-            const passEl = document.getElementById('sales-delete-password'); if (passEl) passEl.value='';
-            modalKapat('modal-sales-delete-auth');
-            durumuKaydet(); gecmisTablosunuGuncelle(); kasaEkraniniGuncelle(); raporuGuncelle(); mutfakEkraniniGuncelle();
-            islemBildirimiGoster(`${count} satış için ${verb}. Kayıtlar geçmişte korundu.`);
-            onayModaliniGoster('İşlem Tamamlandı', `${count} satışın durumu güncellendi. Satış kayıtları silinmedi; işlem geçmişine eklendi. Stok, kasa ve cari hareketleri değiştirilmedi.`, null, true);
+                const count = rows.length;
+                const verb = action === 'restore' ? 'iptali geri alındı' : action === 'delete' ? 'kalıcı olarak silindi' : 'iptal edildi';
+                const passEl = document.getElementById('sales-delete-password'); if (passEl) passEl.value='';
+                modalKapat('modal-sales-delete-auth');
+                durumuKaydet(); gecmisTablosunuGuncelle(); kasaEkraniniGuncelle(); raporuGuncelle(); mutfakEkraniniGuncelle();
+                islemBildirimiGoster(`${count} satış için ${verb}.`);
+                onayModaliniGoster('İşlem Tamamlandı', action === 'delete'
+                    ? `${count} satış kaydı satış geçmişinden kalıcı olarak silindi. Stok, kasa ve cari hareketleri değiştirilmedi.`
+                    : `${count} satışın durumu güncellendi. Satış kayıtları geçmişte korundu. Stok, kasa ve cari hareketleri değiştirilmedi.`, null, true);
+            };
+            if (action === 'delete') {
+                onayModaliniGoster('Kalıcı Silme Onayı', `${rows.length} satış kaydı tamamen silinecek. Bu işlem geri alınamaz. Stok, kasa ve cari hareketleri otomatik silinmeyecek. Devam etmek istiyor musunuz?`, finish);
+                return;
+            }
+            finish();
         }
         function satisYonetimTekSatisiAc(id, action) {
             if (!islemYetkisiGerekli('sales_cancel', 'Satış yönetimi için yetkiniz yok.')) return;
