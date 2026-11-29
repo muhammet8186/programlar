@@ -13803,5 +13803,55 @@ body#app-body[data-theme-mode="light"] #products-grid .sales-product-card.sales-
     });
 })();
 </script>
+
+<style id="mobile-app-nav-relocation-style">
+@media (max-width: 767px) {
+  #app-nav.mobile-nav-under-header {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 40 !important;
+    display: flex !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    flex: 0 0 auto !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    border-radius: 0 0 8px 8px !important;
+    margin: 0 !important;
+  }
+  #app-nav.mobile-nav-under-header > button { flex:0 0 auto !important; white-space:nowrap !important; }
+}
+@media (min-width: 768px) { #app-nav.mobile-nav-under-header { position:static !important; } }
+</style>
+<script id="mobile-app-nav-relocation">
+(function () {
+  function initMobileNavRelocation() {
+    var nav = document.getElementById('app-nav');
+    var header = document.getElementById('app-header');
+    if (!nav || !header || nav.dataset.mobileRelocationReady === '1') return;
+    var marker = document.createComment('app-nav-original-position');
+    nav.parentNode.insertBefore(marker, nav);
+    nav.dataset.mobileRelocationReady = '1';
+    function placeNav() {
+      if (window.matchMedia('(max-width: 767px)').matches) {
+        if (nav.parentNode !== header.parentNode || header.nextElementSibling !== nav) {
+          header.insertAdjacentElement('afterend', nav);
+        }
+        nav.classList.add('mobile-nav-under-header');
+      } else {
+        nav.classList.remove('mobile-nav-under-header');
+        if (marker.parentNode && nav.previousSibling !== marker) {
+          marker.parentNode.insertBefore(nav, marker.nextSibling);
+        }
+      }
+    }
+    placeNav();
+    window.addEventListener('resize', placeNav, { passive: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initMobileNavRelocation, { once: true });
+  else initMobileNavRelocation();
+})();
+</script>
 </body>
 </html>
