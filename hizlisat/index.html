@@ -12367,11 +12367,68 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
                     <td class="p-3 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400">₺${(s.total || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                     <td class="p-3 text-center space-x-1">
                         <button onclick="event.stopPropagation();tekFisYazdir('${safeId}')" type="button" class="text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 bg-emerald-500/10 p-1.5 rounded border border-emerald-500/20 transition" title="Fişi tekrar yazdır"><i class="fa-solid fa-print"></i> Tekrar</button>
-                        ${islemYetkisiVar('sales_cancel') ? (cancelled ? `<button onclick=\"event.stopPropagation();satisIptaliniGeriAl('${safeId}')\" type=\"button\" class=\"text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 bg-amber-500/10 p-1.5 rounded border border-amber-500/20 transition\" title=\"İptali geri al\"><i class=\"fa-solid fa-rotate-left\"></i> Geri Al</button>` : `<button onclick=\"event.stopPropagation();satisIptalEtOnay('${safeId}')\" type=\"button\" class=\"text-red-700 dark:text-red-400 hover:bg-red-500/20 bg-red-500/10 p-1.5 rounded border border-red-500/20 transition\" title=\"Satışı iptal edilmiş olarak işaretle\"><i class=\"fa-solid fa-ban\"></i> İptal Et</button>`) : ''}
+                        ${islemYetkisiVar('sales_cancel') && !cancelled ? `<button onclick=\"event.stopPropagation();kismiIadeModaliniAc('${safeId}')\" type=\"button\" class=\"text-orange-700 dark:text-orange-300 hover:bg-orange-500/20 bg-orange-500/10 p-1.5 rounded border border-orange-500/20 transition\" title=\"Ürün bazında kısmi iade\"><i class=\"fa-solid fa-rotate-left\"></i> İade Et</button>` : ''}${islemYetkisiVar('sales_cancel') ? (cancelled ? `<button onclick=\"event.stopPropagation();satisIptaliniGeriAl('${safeId}')\" type=\"button\" class=\"text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 bg-amber-500/10 p-1.5 rounded border border-amber-500/20 transition\" title=\"İptali geri al\"><i class=\"fa-solid fa-rotate-left\"></i> Geri Al</button>` : `<button onclick=\"event.stopPropagation();satisIptalEtOnay('${safeId}')\" type=\"button\" class=\"text-red-700 dark:text-red-400 hover:bg-red-500/20 bg-red-500/10 p-1.5 rounded border border-red-500/20 transition\" title=\"Satışı iptal edilmiş olarak işaretle\"><i class=\"fa-solid fa-ban\"></i> İptal Et</button>`) : ''}
                     </td>
                 </tr>
                 `;
             }).join('');
+        }
+
+        function kismiIadeModaliniAc(id) {
+            if (!islemYetkisiGerekli('sales_cancel', 'Kısmi iade yetkiniz yok.')) return;
+            const sale = (satisGecmisi || []).find(x => String(x.id) === String(id));
+            if (!sale || satisDurumuIptalMi(sale)) { onayModaliniGoster('İade yapılamadı', 'Satış bulunamadı veya iptal edilmiş.', null, true); return; }
+            const items = Array.isArray(sale.items) ? sale.items : [];
+            const rows = items.map((item, index) => {
+                const product = item.product || {};
+                const name = product.name || item.productName || 'Ürün';
+                const sold = Math.max(0, Number(item.qty) || 0);
+                const returned = Math.max(0, Number(sale.refundedItems?.[index]?.qty) || 0);
+                const remaining = Math.max(0, sold - returned);
+                const price = Math.max(0, Number(item.price ?? product.price ?? item.unitPrice ?? 0) || 0);
+                return `<div class="grid grid-cols-12 gap-2 items-center border-b border-slate-700 py-2" data-refund-row="${index}">
+                    <div class="col-span-6"><div class="text-sm font-semibold">${htmlGuvenli(name)}</div><div class="text-[11px] text-slate-400">Satılan: ${sold} · Önceden iade: ${returned} · Kalan: ${remaining} · ₺${price.toFixed(2)}</div></div>
+                    <label class="col-span-6 text-[10px] text-slate-400">İade adedi<input type="number" min="0" max="${remaining}" step="0.001" value="0" data-refund-qty data-price="${price}" data-remaining="${remaining}" class="w-full mt-1 rounded bg-slate-950 border border-slate-600 p-2 text-white text-sm" ${remaining <= 0 ? 'disabled' : ''}></label>
+                </div>`;
+            }).join('');
+            const overlay = document.createElement('div'); overlay.id = 'partial-refund-modal';
+            overlay.className = 'fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-3';
+            overlay.innerHTML = `<div class="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 text-white shadow-2xl"><div class="p-4 border-b border-slate-700 flex justify-between"><div><div class="font-black text-lg">Kısmi İade</div><div class="text-xs text-slate-400">Satış #${htmlGuvenli(sale.id)} · Mevcut satış kaydı silinmez</div></div><button type="button" class="text-slate-300 px-2" onclick="document.getElementById('partial-refund-modal')?.remove()">✕</button></div><div class="p-4">${rows || '<p class="text-sm text-slate-400">İade edilebilir ürün bulunamadı.</p>'}<div class="mt-3 text-right font-black text-orange-300">İade tutarı: <span id="partial-refund-total">₺0,00</span></div><label class="block mt-3 text-xs text-slate-300">İade açıklaması (isteğe bağlı)<input id="partial-refund-note" maxlength="180" class="theme-input mt-1 w-full rounded border border-slate-700 bg-slate-950 p-2" placeholder="İade nedeni"></label><div class="flex justify-end gap-2 mt-4"><button type="button" class="px-3 py-2 rounded bg-slate-700" onclick="document.getElementById('partial-refund-modal')?.remove()">Vazgeç</button><button type="button" class="px-4 py-2 rounded bg-orange-600 hover:bg-orange-500 font-bold" onclick="kismiIadeyiOnayla('${String(id).replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')">İadeyi Kaydet</button></div></div></div>`;
+            document.body.appendChild(overlay);
+            overlay.querySelectorAll('[data-refund-qty]').forEach(input => input.addEventListener('input', () => {
+                const total = Array.from(overlay.querySelectorAll('[data-refund-qty]')).reduce((sum, el) => sum + Math.min(Number(el.dataset.remaining)||0, Math.max(0, Number(el.value)||0)) * (Number(el.dataset.price)||0), 0);
+                overlay.querySelector('#partial-refund-total').textContent = '₺' + total.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});
+            }));
+        }
+
+        function kismiIadeyiOnayla(id) {
+            if (!islemYetkisiGerekli('sales_cancel', 'Kısmi iade yetkiniz yok.')) return;
+            const sale = (satisGecmisi || []).find(x => String(x.id) === String(id));
+            const modal = document.getElementById('partial-refund-modal');
+            if (!sale || !modal || satisDurumuIptalMi(sale)) return;
+            const inputs = Array.from(modal.querySelectorAll('[data-refund-qty]'));
+            const changes = []; let total = 0;
+            for (let index = 0; index < inputs.length; index++) { const el = inputs[index]; const qty = Math.max(0, Number(el.value)||0); const remaining = Number(el.dataset.remaining)||0; const price = Number(el.dataset.price)||0; if (qty > remaining + 1e-9) { onayModaliniGoster('Geçersiz iade miktarı', 'İade miktarı kalan satış miktarını aşamaz.', null, true); return; } if (qty > 0) { changes.push({index,qty,price}); total += qty*price; } }
+            if (!changes.length || total <= 0) { onayModaliniGoster('İade miktarı gerekli', 'En az bir ürün için iade adedi girin.', null, true); return; }
+            const apply = () => {
+                if (!Array.isArray(sale.refundedItems)) sale.refundedItems = [];
+                const refundId = 'IADE-' + Date.now() + '-' + Math.random().toString(36).slice(2,6);
+                changes.forEach(change => {
+                    const item = sale.items[change.index]; const product = item?.product || {};
+                    const current = sale.refundedItems[change.index] || {qty:0,amount:0};
+                    current.qty = (Number(current.qty)||0) + change.qty; current.amount = Math.round(((Number(current.amount)||0) + change.qty*change.price)*100)/100; sale.refundedItems[change.index] = current;
+                    const prod = urunler.find(p => String(p.id) === String(product.id ?? item.productId ?? ''));
+                    if (prod) { prod.outStock = Math.max(0, (Number(prod.outStock)||0) - change.qty); stokHareketKaydi(prod, 'Kısmi satış iadesi', change.qty, `Satış ${sale.id} · ${refundId}`); }
+                });
+                const amount = Math.round(total*100)/100;
+                if (!Array.isArray(sale.refunds)) sale.refunds = [];
+                const refund = {id:refundId, amount, items:changes.map(x=>({index:x.index,qty:x.qty,unitPrice:x.price})), date:new Date().toLocaleString('tr-TR'), timestamp:Date.now(), user:aktifKullaniciAdi||'Bilinmiyor', note:(modal.querySelector('#partial-refund-note')?.value||'').trim(), periodId:aktifDonemId};
+                sale.refunds.push(refund);
+                kasaHareketleri.unshift({id:refundId, movementKind:'sale-refund', saleId:sale.id, type:'Satış Kısmi İade', amount, cashDirection:'out', cashAccountId:ANA_NAKIT_KASA_ID, note:`Satış #${sale.id} · ${refund.note||'Ürün bazında iade'}`, date:refund.date, timestamp:refund.timestamp, user:refund.user, periodId:aktifDonemId});
+                durumuKaydet(); gecmisTablosunuGuncelle(); kasaEkraniniGuncelle(); urunleriGoster(); modal.remove();
+                onayModaliniGoster('Kısmi iade kaydedildi', `${amount.toLocaleString('tr-TR',{style:'currency',currency:'TRY'})} tutarında iade kaydedildi. İade geçmişi satış kaydında saklandı.`, null, true);
+            };
+            try { apply(); } catch (error) { onayModaliniGoster('İade kaydedilemedi', error.message || 'Beklenmeyen hata.', null, true); }
         }
 
         function satisDetayiniAc(id) {
