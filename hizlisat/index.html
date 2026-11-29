@@ -1681,6 +1681,8 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
 <label class="text-[11px] text-slate-400 whitespace-nowrap" for="manage-product-sort">Sıralama</label>
 <select id="manage-product-sort" class="theme-input bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs min-w-[150px]" onchange="urunYonetimSiralamasiniDegistir()">
 <option value="sequence">Ürün sırasına göre</option>
+<option value="category-asc">Kategori: A-Z</option>
+<option value="category-desc">Kategori: Z-A</option>
 <option value="number-asc">Sıra No: Artan</option>
 <option value="number-desc">Sıra No: Azalan</option>
 <option value="name-asc">Ürün adı: A-Z</option>
@@ -2638,7 +2640,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
 <div class="grid grid-cols-3 gap-2">
 <div class="min-w-0">
 <label class="block text-[10px] text-emerald-400 mb-1 font-medium" for="prod-vat-rate">KDV %</label>
-<input class="theme-input w-full min-w-0 bg-slate-800 border border-emerald-500/40 rounded p-2 text-xs font-mono" id="prod-vat-rate" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="20" required oninput="urunKarOnizleGuncelle()" placeholder="20"/>
+<input class="theme-input w-full min-w-0 bg-slate-800 border border-emerald-500/40 rounded p-2 text-xs font-mono" id="prod-vat-rate" type="number" min="0" max="100" step="0.01" inputmode="decimal" oninput="urunKarOnizleGuncelle()" placeholder="20"/>
 </div>
 <div class="min-w-0">
 <label class="block text-[10px] text-slate-400 mb-1 font-medium">Giriş stok</label>
@@ -10170,9 +10172,12 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
             const sortedUrunler = urunSiraliListe();
             const sortNumber = p => Number(p.urunNo ?? p.productNo ?? p.siraNo ?? 0) || 0;
             const sortName = p => String(p.name || '').toLocaleLowerCase('tr-TR');
+            const sortCategory = p => String(p.category || 'Kategorisiz').toLocaleLowerCase('tr-TR').trim();
             const sortPrice = p => Number(p.price || 0);
             const sortStock = p => Number(p.inStock || 0) - Number(p.outStock || 0);
-            if (urunYonetimSiralama === 'number-asc') sortedUrunler.sort((a,b) => sortNumber(a)-sortNumber(b));
+            if (urunYonetimSiralama === 'category-asc') sortedUrunler.sort((a,b) => sortCategory(a).localeCompare(sortCategory(b), 'tr') || sortName(a).localeCompare(sortName(b), 'tr'));
+            else if (urunYonetimSiralama === 'category-desc') sortedUrunler.sort((a,b) => sortCategory(b).localeCompare(sortCategory(a), 'tr') || sortName(a).localeCompare(sortName(b), 'tr'));
+            else if (urunYonetimSiralama === 'number-asc') sortedUrunler.sort((a,b) => sortNumber(a)-sortNumber(b));
             else if (urunYonetimSiralama === 'number-desc') sortedUrunler.sort((a,b) => sortNumber(b)-sortNumber(a));
             else if (urunYonetimSiralama === 'name-asc') sortedUrunler.sort((a,b) => sortName(a).localeCompare(sortName(b), 'tr'));
             else if (urunYonetimSiralama === 'name-desc') sortedUrunler.sort((a,b) => sortName(b).localeCompare(sortName(a), 'tr'));
@@ -11185,7 +11190,7 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
             document.getElementById('prod-order').value = urunler.length ? Math.max(...urunler.map(p => Number(p.siraNo) || 0)) + 1 : 1;
             document.getElementById('prod-in-stock').value = 10;
             document.getElementById('prod-min-stock').value = 5;
-            document.getElementById('prod-vat-rate').value = '20';
+            document.getElementById('prod-vat-rate').value = '';
             document.getElementById('modal-product-title').innerText = 'Yeni Ürün Ekle';
 
             if (id) {
@@ -11197,7 +11202,7 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
                     document.getElementById('prod-barcode').value = p.barcode;
                     document.getElementById('prod-category').value = p.category;
                     document.getElementById('prod-price').value = p.price;
-                    document.getElementById('prod-vat-rate').value = String(Number.isFinite(Number(p.vatRate)) && Number(p.vatRate) >= 0 && Number(p.vatRate) <= 100 ? Number(p.vatRate) : 20);
+                    document.getElementById('prod-vat-rate').value = p.vatRate !== undefined && p.vatRate !== null && p.vatRate !== '' ? String(Number(p.vatRate)) : '';
                     document.getElementById('prod-cost').value = Number(p.costPrice ?? p.alisFiyati ?? 0);
                     urunKarOnizleGuncelle();
                     document.getElementById('prod-in-stock').value = p.inStock || 0;
@@ -11224,7 +11229,8 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
             const barcodeKey = barkodNormalizeEt(barcode);
             const category = document.getElementById('prod-category').value;
             const price = Number(document.getElementById('prod-price').value);
-            const vatRate = Number(document.getElementById('prod-vat-rate')?.value ?? 20);
+            const vatInput = String(document.getElementById('prod-vat-rate')?.value ?? '').trim();
+            const vatRate = vatInput === '' ? 0 : Number(vatInput);
             const costPrice = Number(document.getElementById('prod-cost').value);
             const inStock = Number(document.getElementById('prod-in-stock').value);
             const minStock = Number(document.getElementById('prod-min-stock').value);
@@ -12304,19 +12310,41 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
         function tumVerileriExcelAktar() {
             if (typeof XLSX === 'undefined') { onayModaliniGoster('Excel kullanılamıyor', 'Excel dışa aktarma kitaplığı yüklenemedi. İnternet bağlantısını kontrol edin.', null, true); return; }
             const wb = XLSX.utils.book_new();
-            const ekle = (ad, veri) => {
-                const rows = Array.isArray(veri) ? veri : (veri && typeof veri === 'object' ? Object.entries(veri).map(([anahtar,deger]) => ({Anahtar:anahtar, Deger:typeof deger === 'object' ? JSON.stringify(deger) : deger})) : []);
-                XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{Bilgi:'Kayıt yok'}]), ad.slice(0,31));
+            const rows = (value) => Array.isArray(value) ? value : (value && typeof value === 'object' ? Object.entries(value).map(([key,val]) => ({Anahtar:key, Deger:val && typeof val === 'object' ? JSON.stringify(val) : val})) : []);
+            const add = (name, data, fallback) => {
+                const list = rows(data).map(item => ({...item}));
+                const ws = XLSX.utils.json_to_sheet(list.length ? list : [{Bilgi:'Kayıt yok'}]);
+                if (fallback) ws['!cols'] = fallback;
+                XLSX.utils.book_append_sheet(wb, ws, name.slice(0,31));
             };
-            ekle('Ürünler', urunler);
-            ekle('Müşteriler', musteriler);
-            ekle('Satış Geçmişi', satisGecmisi);
-            ekle('Kasa Hareketleri', kasaHareketleri);
-            ekle('Bekleyen Sepetler', bekleyenSepetler);
-            ekle('Kategoriler', (kategorilerListesi || []).map((ad,i)=>({Sıra:i+1, Kategori:ad})));
-            ekle('Sistem Kullanıcıları', (sistemKullanicilari || []).map(u=>({id:u.id, name:u.name, role:u.role, permissions:(u.permissions||[]).join(', ')})));
-            ekle('Dönemler', donemler);
-            ekle('Ayarlar', sistemAyarlari);
+            const safeJson = value => value == null ? '' : (typeof value === 'object' ? JSON.stringify(value) : value);
+            // Ürünler: stok, fiyat, KDV, barkod ve ürün kartındaki diğer alanlar.
+            add('Ürünler', (urunler || []).map(p => ({
+                'Ürün No':p.productNo || p.sku || p.siraNo || '', 'Ürün ID':p.id || '', 'Ürün Adı':p.name || '', 'Barkod':p.barcode || '', 'Kategori':p.category || '',
+                'Alış Fiyatı (₺)':Number(p.costPrice ?? p.buyPrice ?? p.purchasePrice ?? 0), 'Satış Fiyatı (₺)':Number(p.price ?? p.salePrice ?? 0),
+                'KDV (%)':p.vat ?? p.kdv ?? '', 'Giriş Stok':Number(p.inStock)||0, 'Çıkış Stok':Number(p.outStock)||0,
+                'Mevcut Stok':Math.max(0,(Number(p.inStock)||0)-(Number(p.outStock)||0)), 'Kritik Stok':Number(p.minStock ?? p.criticalStock ?? 0),
+                'Birim':p.unit || '', 'Aktif':p.active ?? '', 'Açıklama':p.description || ''
+            })));
+            // Satış başlıkları ve her ürün satırı ayrı sayfalarda tam detayla verilir.
+            add('Satışlar', (satisGecmisi || []).map(s => ({'Fiş No':s.id||'', 'Tarih':s.date||'', 'Zaman Damgası':s.timestamp||'', 'Kasiyer':s.kasiyer||'Admin', 'Ödeme Türü':s.type||'', 'Ara Toplam (₺)':Number(s.subtotal)||0, 'İndirim (₺)':Number(s.discount)||0, 'Toplam (₺)':Number(s.total)||0, 'Ödenen (₺)':Number(s.paidAmount)||0, 'Veresiye (₺)':Math.max(0,Number(s.total||0)-Number(s.paidAmount ?? s.total ?? 0)), 'Durum':s.status|| (s.cancelled?'İptal':'') , 'Dönem ID':s.periodId||'', 'Not':s.note||''})));
+            const saleDetails=[]; const refundRows=[];
+            (satisGecmisi||[]).forEach(s => {
+                (Array.isArray(s.items)?s.items:[]).forEach((it,i)=>{const pr=it.product||it.urun||it; saleDetails.push({'Fiş No':s.id||'', 'Tarih':s.date||'', 'Satır':i+1, 'Ürün ID':pr.id||it.productId||'', 'Ürün':pr.name||it.name||'Ürün', 'Kategori':pr.category||it.category||'', 'Miktar':Number(it.qty??it.quantity??it.adet??1)||0, 'Birim Fiyat (₺)':Number(it.price??it.unitPrice??pr.price)||0, 'Satır Toplamı (₺)':Number(it.total)||((Number(it.qty??it.quantity??it.adet??1)||0)*(Number(it.price??it.unitPrice??pr.price)||0)), 'İade Edilen Miktar':Number(s.refundedItems?.[i]?.qty)||0});});
+                (Array.isArray(s.refunds)?s.refunds:[]).forEach(r=>{(Array.isArray(r.items)?r.items:[]).forEach(it=>{const saleItem=(s.items||[])[Number(it.index)]||{};const pr=saleItem.product||saleItem.urun||saleItem;refundRows.push({'İade No':r.id||'', 'Fiş No':s.id||'', 'Tarih':r.date||'', 'Ürün':pr.name||saleItem.name||'', 'İade Miktarı':Number(it.qty)||0, 'Birim Fiyat (₺)':Number(it.unitPrice)||0, 'İade Tutarı (₺)':Number(it.qty||0)*Number(it.unitPrice||0), 'Kullanıcı':r.user||'', 'Açıklama':r.note||'', 'Dönem ID':r.periodId||''});});});
+            });
+            add('Satış Detayları',saleDetails); add('İadeler',refundRows);
+            add('Kasa Hareketleri',(kasaHareketleri||[]).map(m=>({'Hareket ID':m.id||'', 'Satış ID':m.saleId||'', 'Tarih':m.date||'', 'Zaman Damgası':m.timestamp||'', 'Hareket Türü':m.type||'', 'Hesap':m.cashAccountId||'', 'Yön':m.cashDirection||'', 'Tutar (₺)':Number(m.amount)||0, 'Açıklama':m.note||'', 'Kullanıcı':m.user||'', 'Dönem ID':m.periodId||'', 'Hareket Tipi':m.movementKind||''})));
+            const stockRows=[];
+            (urunler||[]).forEach(p=>(Array.isArray(p.stockHistory)?p.stockHistory:[]).forEach(h=>stockRows.push({'Ürün ID':p.id||'', 'Ürün':p.name||'', 'Hareket ID':h.id||'', 'Tarih':h.date||'', 'Hareket':h.type||'', 'Miktar':Number(h.quantity)||0, 'Kalan Stok':Number(h.remaining)||0, 'Referans':h.reference||'', 'Kullanıcı':h.user||''})));
+            add('Stok Hareketleri',stockRows);
+            add('Müşteriler',(musteriler||[]).map(c=>({'Müşteri ID':c.id||'', 'Ad Soyad':c.name||'', 'Telefon':c.phone||'', 'Açıklama':c.desc||'', 'Toplam Borç (₺)':Number(c.totalDebt)||0, 'Ödenen (₺)':Number(c.paidDebt)||0, 'Kalan Borç (₺)':Math.max(0,Number(c.totalDebt||0)-Number(c.paidDebt||0))})));
+            const customerHistory=[];(musteriler||[]).forEach(c=>(Array.isArray(c.history)?c.history:[]).forEach(h=>customerHistory.push({'Müşteri ID':c.id||'', 'Müşteri':c.name||'', 'Tarih':h.date||'', 'İşlem':h.type||'', 'Tutar (₺)':Number(h.amount)||0, 'Satış ID':h.saleId||h.id||'', 'Açıklama':h.note||''}))); add('Müşteri Hareketleri',customerHistory);
+            add('Bekleyen Sepetler',bekleyenSepetler);
+            add('Kategoriler',(kategorilerListesi||[]).map((name,i)=>({'Sıra':i+1,'Kategori':name})));
+            // Parolalar güvenlik nedeniyle dışa aktarılmaz.
+            add('Sistem Kullanıcıları',(sistemKullanicilari||[]).map(u=>({'Kullanıcı ID':u.id||'', 'Kullanıcı Adı':u.name||'', 'Rol':u.role||'', 'Yetkiler':Array.isArray(u.permissions)?u.permissions.join(', '):safeJson(u.permissions), 'Aktif':u.active??''})));
+            add('Dönemler',donemler); add('Kasa Hesapları',kasaHesaplari); add('Ayarlar',sistemAyarlari);
             try { XLSX.writeFile(wb, `Hizli_Satis_Tum_Veriler_${new Date().toISOString().slice(0,10)}.xlsx`); }
             catch (e) { console.error(e); onayModaliniGoster('Excel aktarım hatası', 'Veriler Excel dosyasına aktarılamadı.', null, true); }
         }
