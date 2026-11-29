@@ -3623,8 +3623,13 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
         function donemVerisiniYukle(id) {
             // Hedef dönemi önce etkinleştir ki kayıtlar yanlış döneme yazılmasın.
             aktifDonemId = id;
+            // Dönem seçimi her koşulda önce cihaza yazılır. Çevrimdışıyken Firebase
+            // SDK'sına yazma isteği gönderilmez; böylece oturum açılışı ağa bağlanmaz.
             donemListesiniYereldeSakla();
-            if (sistemAyarlari.firebaseAktif && window.firebaseReady && window.database) window.dbSet(window.dbRef(window.database, `${kokDugumGetir()}/aktif_donem_id`), id).catch(e => console.error('Aktif dönem buluta kaydedilemedi:', e));
+            if (navigator.onLine && sistemAyarlari.firebaseAktif && window.firebaseReady && window.database && window.dbSet && window.dbRef) {
+                Promise.resolve(window.dbSet(window.dbRef(window.database, `${kokDugumGetir()}/aktif_donem_id`), id))
+                    .catch(e => console.error('Aktif dönem buluta kaydedilemedi:', e));
+            }
             const all = yerelKayitOku('pos_period_data_v1', {});
             const data = all[id];
             if (data) {
@@ -4829,8 +4834,13 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 } else {
                     console.info('Çevrimdışı oturum: kayıtlı yerel veriler kullanılacak.');
                 }
-                // Canlı dinleyiciler, girişte seçilen gerçek döneme yeniden bağlanmalıdır.
-                try { firebaseCanliEsitlemeyiBaslat(true); } catch (hata) { console.warn('Firebase canlı eşitleme başlatılamadı:', hata); }
+                // Canlı dinleyiciler yalnızca çevrimiçiyken başlatılır. Çevrimdışı
+                // oturumda Firebase SDK'sı giriş akışına hiç dahil edilmez.
+                if (!cevrimdisiGiris && navigator.onLine) {
+                    try { firebaseCanliEsitlemeyiBaslat(true); } catch (hata) { console.warn('Firebase canlı eşitleme başlatılamadı:', hata); }
+                } else {
+                    try { firebaseCanliEsitlemeyiDurdur(); } catch (_) {}
+                }
                 try { firmaAyarlariniUygula(); } catch (hata) { console.warn(hata); }
                 try { temaUygula(); } catch (hata) { console.warn(hata); }
                 try { donemSecenekleriniGuncelle(); } catch (hata) { console.warn(hata); }
@@ -4879,6 +4889,18 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                     }
                 } catch (hata) {
                     console.warn('Satış ekranı ilk girişte hazırlanamadı:', hata);
+                    try { kategorileriOlustur(); urunleriGoster(); sepetiGuncelle(); } catch (_) {}
+                } finally {
+                    // Sekme hazırlığında beklenmeyen bir hata olsa bile kimlik
+                    // doğrulaması başarılıysa giriş paneli satış ekranını örtmesin.
+                    const authFinal = document.getElementById('auth-screen');
+                    if (authFinal) {
+                        authFinal.classList.add('hidden');
+                        authFinal.style.setProperty('display', 'none', 'important');
+                        authFinal.style.setProperty('visibility', 'hidden', 'important');
+                        authFinal.style.setProperty('pointer-events', 'none', 'important');
+                        authFinal.setAttribute('aria-hidden', 'true');
+                    }
                     try { kategorileriOlustur(); urunleriGoster(); sepetiGuncelle(); } catch (_) {}
                 }
             } else {

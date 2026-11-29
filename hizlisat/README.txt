@@ -191,3 +191,6 @@ TEMA VE ARAYÜZ KİŞİSELLEŞTİRME GÜNCELLEMESİ (v49)
 - Service Worker önbellek sürümü v49 olarak güncellenmiştir.
 - Sözdizimi kontrolü: 18 inline script bloğu kontrol edildi; JavaScript hatası ve yinelenen HTML kimliği bulunmadı.
 - Gerçek cihaz ve tüm ekranlarda görsel regresyon testi yapılmamıştır.
+
+
+Sürüm 62 notu: Çevrimdışı girişte dönem seçimi yerel depolamaya yazılır; Firebase dönem yazımı ve canlı dinleyiciler çevrimdışı oturumda başlatılmaz. Kimlik doğrulaması başarılı olduktan sonra sekme hazırlığında hata oluşsa bile giriş paneli kapatılır ve satış arayüzü yeniden çizilir.
