@@ -1,11 +1,13 @@
-HIZLI SATIS v66 - ISLEM NEDENI KALDIRMA VE URUN FORMU DUZENI
+HIZLI SATIS v74 - SATIS GECMISI INDEXEDDB SAYFALAMA
 
-- Satis Yonetimi penceresindeki Islem Nedeni alani kaldirildi.
-- Iptal/iptali geri alma islemleri artik neden metni zorunlu olmadan yonetici onayiyla ilerler.
-- Urun formundaki fiyat/stok alanlari su siraya alindi: Alis, Satis, KDV, Giris Stok, Kritik Stok.
-- KDV, Giris Stok ve Kritik Stok alanlari daha dar; formda tek satirda kompakt gosterilir.
-- Yerel-oncelikli acilis ve onceki satis/kasa yonetimi degisiklikleri korunmustur.
-- Service Worker onbellegi v66 olarak yenilenmistir.
+- Satış geçmişinin varsayılan görünümünde sayfa verileri IndexedDB satış indeksinden istenir.
+- Arama ve kasiyer filtreleri IndexedDB sorgusuna aktarılır.
+- Aktif/iptal durum filtrelerinde mevcut bellek tabanlı yöntem korunur.
+- IndexedDB sorgusu başarısız olursa veya eski kayıtların dönem indeksi eksikse otomatik olarak mevcut bellek yöntemine dönülür.
+- Asenkron sorgularda eski sonuçların yeni filtre görünümünü ezmesini önleyen çizim sıra kontrolü eklendi.
+- Service Worker önbellek sürümü v74 olarak yenilendi.
+- Mevcut LocalStorage uyumluluk katmanı, Firebase senkronizasyonu ve çevrimdışı açılış akışı değiştirilmedi.
 
-Kurulum: ZIP'i cikarin ve icindeki dosyalari mevcut uygulama dosyalarinin yerine koyun.
-Not: JavaScript sozdizimi ve ZIP butunlugu kontrol edilmistir. Gercek tarayici/Firebase testi yapilmamistir.
+Kurulum: ZIP'i çıkarın ve içindeki v60work dosyalarını mevcut uygulama dosyalarınızın yerine koyun.
+
+Kontrol: Tüm satır içi JavaScript dosyaları node --check ile kontrol edildi. ZIP bütünlüğü ayrıca doğrulanmalıdır. Gerçek tarayıcı/Firebase ortam testi yapılmamıştır.

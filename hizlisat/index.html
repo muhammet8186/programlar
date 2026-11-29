@@ -12384,7 +12384,9 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
             gecmisTablosunuGuncelle();
         };
 
-        function gecmisTablosunuGuncelle() {
+        let satisGecmisiCizimTokeni = 0;
+        async function gecmisTablosunuGuncelle() {
+            const renderToken = ++satisGecmisiCizimTokeni;
             const tbody = document.getElementById('sales-history-table');
             const searchInput = document.getElementById('sales-history-search');
             satisKasiyerFiltresiniGuncelle();
@@ -12402,21 +12404,53 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
             const tema = sistemAyarlari.tema || 'dark';
             const isLight = sistemAyarlari.temaModu === 'light' || (sistemAyarlari.temaModu !== 'dark' && ['light', 'arctic', 'sand', 'mint'].includes(tema));
 
-            const filtered = (satisGecmisi || []).filter(s => {
-                const idMatch = String(s.id).toLowerCase().includes(query);
-                const typeMatch = String(s.type).toLowerCase().includes(query);
-                const cashierName = String(s.kasiyer || 'Admin');
-                const kasiyerMatch = cashierName.toLowerCase().includes(query);
-                const cashierFilterMatch = !selectedCashier || cashierName === selectedCashier;
-                const cancelled = satisDurumuIptalMi(s);
-                const statusMatch = selectedStatus === 'all' || (selectedStatus === 'cancelled' ? cancelled : !cancelled);
-                return (idMatch || typeMatch || kasiyerMatch) && cashierFilterMatch && statusMatch;
-            });
-
-            const totalPages = Math.max(1, Math.ceil(filtered.length / SATIS_GECMISI_SAYFA_BOYUTU));
-            satisGecmisiSayfasi = Math.min(satisGecmisiSayfasi, totalPages);
-            const startIndex = (satisGecmisiSayfasi - 1) * SATIS_GECMISI_SAYFA_BOYUTU;
-            const pageRows = filtered.slice(startIndex, startIndex + SATIS_GECMISI_SAYFA_BOYUTU);
+            // Varsayılan görünümde sayfa ve arama sonuçlarını doğrudan IndexedDB satış
+            // indeksinden al. Durum filtresi mevcut iş kuralını korumak için bellekten çalışır.
+            let filteredTotal = 0;
+            let pageRows = [];
+            let startIndex = 0;
+            let indexedPageUsed = false;
+            if (selectedStatus === 'all' && window.hizliSatisDB?.getSalesPageByPeriod && aktifDonemId) {
+                try {
+                    const pageResult = await window.hizliSatisDB.getSalesPageByPeriod(
+                        aktifDonemId,
+                        (satisGecmisiSayfasi - 1) * SATIS_GECMISI_SAYFA_BOYUTU,
+                        SATIS_GECMISI_SAYFA_BOYUTU,
+                        { cashier: selectedCashier, query }
+                    );
+                    if (renderToken !== satisGecmisiCizimTokeni) return;
+                    filteredTotal = Number(pageResult?.total) || 0;
+                    pageRows = Array.isArray(pageResult?.rows) ? pageResult.rows : [];
+                    // Eski/eksik dönem etiketi taşıyan kayıtlar varsa boş indeks sonucu
+                    // kullanıcıya veri kaybı gibi görünmesin; mevcut bellek filtresine dön.
+                    const hasUnindexedActivePeriodSales = !query && !selectedCashier &&
+                        filteredTotal === 0 && Array.isArray(satisGecmisi) && satisGecmisi.length > 0;
+                    indexedPageUsed = !hasUnindexedActivePeriodSales;
+                } catch (indexError) {
+                    console.warn('Satış geçmişi IndexedDB sayfalaması başarısız; bellek yöntemine dönülüyor:', indexError);
+                }
+            }
+            if (!indexedPageUsed) {
+                const filtered = (satisGecmisi || []).filter(s => {
+                    const idMatch = String(s.id).toLowerCase().includes(query);
+                    const typeMatch = String(s.type).toLowerCase().includes(query);
+                    const cashierName = String(s.kasiyer || 'Admin');
+                    const kasiyerMatch = cashierName.toLowerCase().includes(query);
+                    const cashierFilterMatch = !selectedCashier || cashierName === selectedCashier;
+                    const cancelled = satisDurumuIptalMi(s);
+                    const statusMatch = selectedStatus === 'all' || (selectedStatus === 'cancelled' ? cancelled : !cancelled);
+                    return (idMatch || typeMatch || kasiyerMatch) && cashierFilterMatch && statusMatch;
+                });
+                filteredTotal = filtered.length;
+                startIndex = (satisGecmisiSayfasi - 1) * SATIS_GECMISI_SAYFA_BOYUTU;
+                pageRows = filtered.slice(startIndex, startIndex + SATIS_GECMISI_SAYFA_BOYUTU);
+            }
+            const totalPages = Math.max(1, Math.ceil(filteredTotal / SATIS_GECMISI_SAYFA_BOYUTU));
+            if (satisGecmisiSayfasi > totalPages) {
+                satisGecmisiSayfasi = totalPages;
+                return gecmisTablosunuGuncelle();
+            }
+            startIndex = (satisGecmisiSayfasi - 1) * SATIS_GECMISI_SAYFA_BOYUTU;
             let pager = document.getElementById('sales-history-pagination');
             if (!pager && tbody.closest('.theme-card')) {
                 pager = document.createElement('div');
@@ -12425,16 +12459,16 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
                 tbody.closest('.theme-card').appendChild(pager);
             }
             if (pager) {
-                const from = filtered.length ? startIndex + 1 : 0;
-                const to = Math.min(startIndex + SATIS_GECMISI_SAYFA_BOYUTU, filtered.length);
-                pager.innerHTML = `<span class="text-slate-400">${from}-${to} / ${filtered.length.toLocaleString('tr-TR')} satış</span>
+                const from = filteredTotal ? startIndex + 1 : 0;
+                const to = Math.min(startIndex + SATIS_GECMISI_SAYFA_BOYUTU, filteredTotal);
+                pager.innerHTML = `<span class="text-slate-400">${from}-${to} / ${filteredTotal.toLocaleString('tr-TR')} satış${indexedPageUsed ? ' · IndexedDB' : ''}</span>
                     <div class="flex items-center gap-2">
                       <button type="button" class="px-3 py-1.5 rounded bg-slate-700 disabled:opacity-40" ${satisGecmisiSayfasi <= 1 ? 'disabled' : ''} onclick="satisGecmisiSayfayaGit(${satisGecmisiSayfasi - 1})">Önceki</button>
                       <span class="font-semibold">${satisGecmisiSayfasi} / ${totalPages}</span>
                       <button type="button" class="px-3 py-1.5 rounded bg-slate-700 disabled:opacity-40" ${satisGecmisiSayfasi >= totalPages ? 'disabled' : ''} onclick="satisGecmisiSayfayaGit(${satisGecmisiSayfasi + 1})">Sonraki</button>
                     </div>`;
             }
-            if (filtered.length === 0) {
+            if (filteredTotal === 0 || pageRows.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center opacity-70">Satış geçmişi boş veya arama ile eşleşen kayıt yok.</td></tr>`;
                 return;
             }
