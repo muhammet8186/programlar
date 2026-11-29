@@ -4842,7 +4842,13 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 try { sessionStorage.setItem('pos_authenticated', 'true'); } catch (_) {}
 
                 const authScreen = document.getElementById('auth-screen');
-                if (authScreen) authScreen.style.display = 'none';
+                if (authScreen) {
+                    authScreen.classList.add('hidden');
+                    authScreen.style.setProperty('display', 'none', 'important');
+                    authScreen.style.setProperty('visibility', 'hidden', 'important');
+                    authScreen.style.setProperty('pointer-events', 'none', 'important');
+                    authScreen.setAttribute('aria-hidden', 'true');
+                }
                 const usernameInput = document.getElementById('auth-username');
                 const passwordInput = document.getElementById('auth-password');
                 if (usernameInput) usernameInput.value = '';
@@ -4851,7 +4857,27 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 try { kullaniciBolumleriniUygula(); } catch (hata) { console.warn(hata); }
                 // Giriş sonrası satış ekranını, sekmeye kullanıcı tıklamış gibi
                 // tüm hazırlıklarıyla etkinleştir; ürün listesi ilk anda da çizilsin.
-                try { sekmeyiDegistir('sales'); } catch (hata) {
+                try {
+                    sekmeyiDegistir('sales');
+                    // Satış yetkisi veya sekme hazırlığı giriş panelinin tekrar görünmesine yol açmasın.
+                    const authAfterSwitch = document.getElementById('auth-screen');
+                    if (authAfterSwitch) {
+                        authAfterSwitch.classList.add('hidden');
+                        authAfterSwitch.style.setProperty('display', 'none', 'important');
+                        authAfterSwitch.style.setProperty('visibility', 'hidden', 'important');
+                        authAfterSwitch.style.setProperty('pointer-events', 'none', 'important');
+                    }
+                    if (aktifSekme !== 'sales') {
+                        const salesTab = document.getElementById('tab-sales');
+                        if (salesTab && kullaniciYetkisiVar('sales')) {
+                            aktifSekme = 'sales'; window.secilenSekme = 'sales';
+                            document.querySelectorAll('[id^="section-"]').forEach(el => { if (el.id !== 'section-sales') el.classList.add('hidden'); });
+                            const salesSection = document.getElementById('section-sales');
+                            if (salesSection) { salesSection.classList.remove('hidden'); salesSection.classList.add('flex'); salesSection.style.removeProperty('display'); }
+                            salesTab.click();
+                        }
+                    }
+                } catch (hata) {
                     console.warn('Satış ekranı ilk girişte hazırlanamadı:', hata);
                     try { kategorileriOlustur(); urunleriGoster(); sepetiGuncelle(); } catch (_) {}
                 }
