@@ -4407,21 +4407,40 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
             reader.readAsText(file);
         }
 
+        function excelEkranTablosunuOku(tbodyId) {
+            const tbody = document.getElementById(tbodyId);
+            if (!tbody) return [];
+            const table = tbody.closest('table');
+            const headers = [...(table?.querySelectorAll('thead th') || [])].map((th, i) => (th.innerText || th.textContent || `Alan ${i+1}`).trim());
+            return [...tbody.querySelectorAll(':scope > tr')].map(tr => {
+                const cells = [...tr.querySelectorAll(':scope > td')];
+                if (!cells.length) return null;
+                const row = {};
+                cells.forEach((td, i) => { row[headers[i] || `Alan ${i+1}`] = (td.innerText || td.textContent || '').trim(); });
+                return row;
+            }).filter(Boolean);
+        }
+        function excelSayfaEkle(wb, name, data) {
+            const rows = Array.isArray(data) ? data : [];
+            const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{Bilgi:'Kayıt yok'}]);
+            if (ws['!ref']) ws['!autofilter'] = { ref: ws['!ref'] };
+            XLSX.utils.book_append_sheet(wb, ws, name.slice(0,31));
+        }
+
         function veresiyeExcelAktar() {
-            const sortedMusteriler = [...musteriler].sort((a,b) => a.name.localeCompare(b.name, 'tr'));
-            const data = sortedMusteriler.map((c, i) => ({
-                "Sıra": i + 1,
-                "Müşteri Adı": c.name,
-                "Telefon": c.phone || '',
-                "Açıklama / Not": c.desc || '',
-                "Net Cari Tutar (₺)": cariManuelHesapOzeti(c).total,
-                "Net Tahsilat / Ödeme (₺)": cariManuelHesapOzeti(c).paid,
-                "Net Bakiye (₺)": cariManuelHesapOzeti(c).remaining
-            }));
-            const ws = XLSX.utils.json_to_sheet(data);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "Veresiye Müşterileri");
-            XLSX.writeFile(wb, "Veresiye_Defteri.xlsx");
+            if (typeof XLSX === 'undefined') { onayModaliniGoster('Excel kullanılamıyor','Excel dışa aktarma kitaplığı yüklenemedi.',null,true); return; }
+            const sortedMusteriler = [...(musteriler || [])].sort((a,b) => String(a.name||'').localeCompare(String(b.name||''), 'tr'));
+            const data = sortedMusteriler.map((c, i) => {
+                const ozet = cariManuelHesapOzeti(c);
+                return {'Sıra':i+1,'Müşteri ID':c.id||'','Müşteri Adı':c.name||'','Telefon':c.phone||'', 'Açıklama / Not':c.desc||'', 'Net Cari Tutar (₺)':Number(ozet.total)||0, 'Net Tahsilat / Ödeme (₺)':Number(ozet.paid)||0, 'Net Bakiye (₺)':Number(ozet.remaining)||0, 'Alışveriş Kartı Bakiyesi (₺)':Number(c.shoppingCardBalance ?? c.cardBalance ?? 0)||0, 'Kayıt Tarihi':c.createdAt||c.date||''};
+            });
+            const hareketler=[];
+            sortedMusteriler.forEach(c => (Array.isArray(c.history)?c.history:[]).forEach((h,i)=>hareketler.push({'Müşteri ID':c.id||'', 'Müşteri':c.name||'', 'Hareket Sıra':i+1, 'Tarih':h.date||'', 'Saat':h.time||'', 'İşlem Türü':h.type||'', 'Tutar (₺)':Number(h.amount)||0, 'Satış / İşlem ID':h.saleId||h.id||'', 'Ödeme Türü':h.paymentType||h.method||'', 'Açıklama':h.note||h.description||''})));
+            const wb=XLSX.utils.book_new();
+            excelSayfaEkle(wb,'Müşteri Bakiyeleri',data);
+            excelSayfaEkle(wb,'Cari Hareketler',hareketler);
+            excelSayfaEkle(wb,'Ekran Görünümü',excelEkranTablosunuOku('debtors-table'));
+            XLSX.writeFile(wb,'Veresiye_Defteri_Tum_Bilgiler.xlsx');
         }
 
         function sepetiBekletOnayModaliniAc() {
@@ -8462,59 +8481,47 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
         }
 
         function urunlerExcelAktar() {
-            const sorted = [...urunler].sort((a,b) => a.category.localeCompare(b.category, 'tr') || a.name.localeCompare(b.name, 'tr'));
-            const data = sorted.map((p, i) => ({
-                "Sıra": i + 1,
-                "Ürün Adı": p.name,
-                "Barkod": p.barcode,
-                "Kategori": p.category,
-                "Fiyat (₺)": p.price,
-                "Giriş Stok": p.inStock || 0,
-                "Çıkış Stok": p.outStock || 0,
-                "Kalan Stok": (p.inStock || 0) - (p.outStock || 0)
-            }));
-            const ws = XLSX.utils.json_to_sheet(data);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "Stoklar");
-            XLSX.writeFile(wb, "Stok_Raporu.xlsx");
+            if (typeof XLSX === 'undefined') { onayModaliniGoster('Excel kullanılamıyor','Excel dışa aktarma kitaplığı yüklenemedi.',null,true); return; }
+            const sorted=[...(urunler||[])].sort((a,b)=>String(a.category||'').localeCompare(String(b.category||''),'tr')||String(a.name||'').localeCompare(String(b.name||''),'tr'));
+            const data=sorted.map((p,i)=>({'Sıra':i+1,'Ürün No':p.productNo||p.sku||p.siraNo||'', 'Ürün ID':p.id||'', 'Ürün Adı':p.name||'', 'Barkod':p.barcode||'', 'Kategori':p.category||'', 'Alış Fiyatı (₺)':Number(p.costPrice??p.buyPrice??p.purchasePrice??0)||0, 'Satış Fiyatı (₺)':Number(p.price??p.salePrice??0)||0, 'KDV (%)':p.vat??p.kdv??'', 'Giriş Stok':Number(p.inStock)||0, 'Çıkış Stok':Number(p.outStock)||0, 'Kalan Stok':(Number(p.inStock)||0)-(Number(p.outStock)||0), 'Kritik Stok':Number(p.minStock??p.criticalStock??0)||0, 'Birim':p.unit||'', 'Durum':p.active===false?'Pasif':'Aktif', 'Açıklama':p.description||'', 'Toplam Satış Adedi':Number(p.totalSold??p.soldQty??0)||0, 'Ürün Kartı Ek Bilgileri':JSON.stringify(p)}));
+            const stockRows=[]; sorted.forEach(p=>(Array.isArray(p.stockHistory)?p.stockHistory:[]).forEach((h,i)=>stockRows.push({'Ürün ID':p.id||'', 'Ürün':p.name||'', 'Hareket Sıra':i+1, 'Hareket ID':h.id||'', 'Tarih':h.date||'', 'Saat':h.time||'', 'Hareket Türü':h.type||'', 'Miktar':Number(h.quantity)||0, 'Kalan Stok':Number(h.remaining)||0, 'Referans':h.reference||'', 'Açıklama':h.note||h.description||'', 'Kullanıcı':h.user||''})));
+            const wb=XLSX.utils.book_new(); excelSayfaEkle(wb,'Ürünler',data); excelSayfaEkle(wb,'Stok Hareketleri',stockRows); excelSayfaEkle(wb,'Ekran Görünümü',excelEkranTablosunuOku('product-management-table'));
+            XLSX.writeFile(wb,'Urunler_Tum_Bilgiler.xlsx');
         }
 
         function kasaHareketleriExcelAktar(view) {
-            if (typeof XLSX === 'undefined') {
-                onayModaliniGoster('Excel aktarımı kullanılamıyor', 'Excel kütüphanesi yüklenemedi. İnternet bağlantısını kontrol edip tekrar deneyin.', null, true);
-                return;
-            }
-            const manual = view === 'manual';
-            const query = (document.getElementById('cash-filter-search')?.value || '').trim().toLocaleLowerCase('tr-TR');
-            const typeFilter = document.getElementById('cash-filter-type')?.value || '';
-            const records = (Array.isArray(kasaHareketleri) ? kasaHareketleri : []).filter(m => manual ? m.movementKind === 'manual' : m.movementKind !== 'manual').filter(m => {
-                const haystack = [m.date, m.type, m.note, m.user, m.saleId].map(v => String(v || '')).join(' ').toLocaleLowerCase('tr-TR');
-                const typeText = String(m.type || '').toLocaleLowerCase('tr-TR');
-                const matchesType = !typeFilter || (typeFilter === 'Nakit' ? /satış \(nakit\)/i.test(typeText) : typeFilter === 'Kredi Kartı' ? /kredi kartı/i.test(typeText) : typeFilter === 'Veresiye' ? /veresiye|tahsilat/i.test(typeText) : typeFilter === 'Alışveriş Kartı' ? /alışveriş kartı/i.test(typeText) : typeText.includes(typeFilter.toLocaleLowerCase('tr-TR')));
-                return (!query || haystack.includes(query)) && matchesType;
+            if (typeof XLSX === 'undefined') { onayModaliniGoster('Excel aktarımı kullanılamıyor','Excel kütüphanesi yüklenemedi. İnternet bağlantısını kontrol edip tekrar deneyin.',null,true); return; }
+            const manual=view==='manual';
+            const query=(document.getElementById('cash-filter-search')?.value||'').trim().toLocaleLowerCase('tr-TR');
+            const typeFilter=document.getElementById('cash-filter-type')?.value||'';
+            const from=(document.getElementById(manual?'cash-filter-date-from':'sales-cash-date-from')?.value||'');
+            const to=(document.getElementById(manual?'cash-filter-date-to':'sales-cash-date-to')?.value||'');
+            const records=(Array.isArray(kasaHareketleri)?kasaHareketleri:[]).filter(m=>manual?m.movementKind==='manual':m.movementKind!=='manual').filter(m=>{
+                const haystack=[m.date,m.type,m.note,m.user,m.saleId,m.cashAccountId,m.id].map(v=>String(v||'')).join(' ').toLocaleLowerCase('tr-TR');
+                const typeText=String(m.type||'').toLocaleLowerCase('tr-TR');
+                const matchesType=!typeFilter||(typeFilter==='Nakit'?/satış \(nakit\)/i.test(typeText):typeFilter==='Kredi Kartı'?/kredi kartı/i.test(typeText):typeFilter==='Veresiye'?/veresiye|tahsilat/i.test(typeText):typeFilter==='Alışveriş Kartı'?/alışveriş kartı/i.test(typeText):typeText.includes(typeFilter.toLocaleLowerCase('tr-TR')));
+                const date=String(m.date||'').slice(0,10);
+                return (!query||haystack.includes(query))&&matchesType&&(!from||date>=from)&&(!to||date<=to);
             });
-            const data = records.map(m => ({
-                'Tarih': m.date || '', 'İşlem Türü': m.type || '', 'Açıklama': m.note || '',
-                'Kullanıcı': m.user || '', 'Tutar (₺)': Number(m.amount) || 0
-            }));
-            const ws = XLSX.utils.json_to_sheet(data);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, manual ? 'Kasa Manuel' : 'Satış Kasası');
-            XLSX.writeFile(wb, manual ? 'Kasa_Manuel_Hareketleri.xlsx' : 'Satis_Kasasi_Hareketleri.xlsx');
+            const data=records.map(m=>({'Hareket ID':m.id||'', 'Satış ID':m.saleId||'', 'Tarih':m.date||'', 'Zaman Damgası':m.timestamp||'', 'İşlem Türü':m.type||'', 'Hesap ID':m.cashAccountId||'', 'Yön':m.cashDirection||'', 'Tutar (₺)':Number(m.amount)||0, 'Açıklama':m.note||'', 'Kullanıcı':m.user||'', 'Dönem ID':m.periodId||'', 'Hareket Tipi':m.movementKind||'', 'Diğer Bilgiler':JSON.stringify(m)}));
+            const wb=XLSX.utils.book_new(); excelSayfaEkle(wb,manual?'Manuel Kasa':'Satış Kasası',data); excelSayfaEkle(wb,'Ekran Görünümü',excelEkranTablosunuOku('cash-movement-table'));
+            XLSX.writeFile(wb,manual?'Manuel_Kasa_Tum_Bilgiler.xlsx':'Satis_Kasasi_Tum_Bilgiler.xlsx');
         }
 
         function satislarExcelAktar() {
-            const data = satisGecmisi.filter(s => !satisDurumuIptalMi(s)).map(s => ({
-                "Fiş No": s.id,
-                "Tarih": s.date,
-                "Kasiyer": s.kasiyer || 'Admin',
-                "Ödeme Türü": s.type,
-                "Toplam Tutar (₺)": s.total
-            }));
-            const ws = XLSX.utils.json_to_sheet(data);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "Satış Geçmişi");
-            XLSX.writeFile(wb, "Satis_Raporu.xlsx");
+            if (typeof XLSX === 'undefined') { onayModaliniGoster('Excel kullanılamıyor','Excel dışa aktarma kitaplığı yüklenemedi.',null,true); return; }
+            const query=(document.getElementById('sales-history-search')?.value||'').trim().toLocaleLowerCase('tr-TR');
+            const cashier=document.getElementById('sales-history-cashier')?.value||'';
+            const status=document.getElementById('sales-history-status')?.value||'all';
+            const records=(satisGecmisi||[]).filter(s=>{
+                const cancelled=satisDurumuIptalMi(s);
+                const text=[s.id,s.date,s.kasiyer,s.type,s.total].map(v=>String(v??'')).join(' ').toLocaleLowerCase('tr-TR');
+                return (!query||text.includes(query))&&(!cashier||String(s.kasiyer||'Admin')===cashier)&&(status==='all'||(status==='cancelled'?cancelled:!cancelled));
+            });
+            const sales=records.map(s=>({'Fiş No':s.id||'', 'Tarih':s.date||'', 'Zaman Damgası':s.timestamp||'', 'Kasiyer':s.kasiyer||'Admin', 'Ödeme Türü':s.type||'', 'Ara Toplam (₺)':Number(s.subtotal)||0, 'İndirim (₺)':Number(s.discount)||0, 'Toplam Tutar (₺)':Number(s.total)||0, 'Ödenen (₺)':Number(s.paidAmount??s.total)||0, 'Veresiye (₺)':Math.max(0,Number(s.total||0)-Number(s.paidAmount??s.total??0)), 'Durum':s.status||(s.cancelled?'İptal':'Aktif'), 'Dönem ID':s.periodId||'', 'Ürünler':(Array.isArray(s.items)?s.items:[]).map(it=>{const pr=it.product||it.urun||it;return `${pr.name||it.name||'Ürün'} × ${Number(it.qty??it.quantity??it.adet??1)||0}`;}).join(', '), 'Not':s.note||'', 'Ek Bilgiler':JSON.stringify(s)}));
+            const details=[]; records.forEach(s=>(Array.isArray(s.items)?s.items:[]).forEach((it,i)=>{const pr=it.product||it.urun||it;details.push({'Fiş No':s.id||'', 'Tarih':s.date||'', 'Satır':i+1, 'Ürün ID':pr.id||it.productId||'', 'Ürün':pr.name||it.name||'', 'Kategori':pr.category||it.category||'', 'Miktar':Number(it.qty??it.quantity??it.adet??1)||0, 'Birim Fiyat (₺)':Number(it.price??it.unitPrice??pr.price)||0, 'Satır Toplamı (₺)':Number(it.total)||0, 'Satır Notu':it.note||''});}));
+            const wb=XLSX.utils.book_new(); excelSayfaEkle(wb,'Satışlar',sales); excelSayfaEkle(wb,'Satış Ürün Detayları',details); excelSayfaEkle(wb,'Ekran Görünümü',excelEkranTablosunuOku('sales-history-table'));
+            XLSX.writeFile(wb,'Satislar_Tum_Bilgiler.xlsx');
         }
 
         function kategoriListesiniGuncelle() {
