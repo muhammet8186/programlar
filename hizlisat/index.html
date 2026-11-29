@@ -4894,9 +4894,30 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
         }
 
         function cikisYap() {
-            sessionStorage.removeItem('pos_authenticated');
-            sessionStorage.removeItem('pos_current_user');
-            oturumuKontrolEt();
+            // Oturumu kapatırken giriş başarılı olduğunda eklenen tüm gizleme
+            // stillerini geri al. Yalnızca display:flex vermek yeterli değildir;
+            // hidden sınıfı, visibility:hidden ve pointer-events:none kalabilir.
+            try {
+                sessionStorage.removeItem('pos_authenticated');
+                sessionStorage.removeItem('pos_current_user');
+                sessionStorage.removeItem('pos_current_period');
+            } catch (_) {}
+            aktifKullaniciAdi = '';
+            const authScreen = document.getElementById('auth-screen');
+            if (authScreen) {
+                authScreen.classList.remove('hidden');
+                authScreen.style.removeProperty('display');
+                authScreen.style.removeProperty('visibility');
+                authScreen.style.removeProperty('pointer-events');
+                authScreen.removeAttribute('aria-hidden');
+                authScreen.style.setProperty('display', 'flex', 'important');
+                authScreen.style.setProperty('visibility', 'visible', 'important');
+                authScreen.style.setProperty('pointer-events', 'auto', 'important');
+            }
+            const passwordInput = document.getElementById('auth-password');
+            if (passwordInput) passwordInput.value = '';
+            const userBadge = document.getElementById('current-user-badge');
+            if (userBadge) userBadge.classList.add('hidden');
         }
 
         function satisYaziBoyutunuUygula(value) {
