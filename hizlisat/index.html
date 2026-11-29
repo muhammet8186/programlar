@@ -1427,8 +1427,8 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
 </button>
 </nav>
 <div class="flex items-center space-x-2 text-xs">
-<button id="app-sync-status" type="button" role="status" aria-live="polite" aria-label="Firebase bağlantı durumu ve ayarları" title="Firebase bağlantı durumu ve ayarları — ayrıntılar için dokunun" onclick="ayarlarKontrolluGecis()" class="inline-flex items-center justify-center gap-1.5 rounded-full border border-slate-700 bg-slate-800/80 p-2 sm:px-2 sm:py-1 text-[10px] sm:text-xs font-semibold text-slate-300 whitespace-nowrap shrink-0 min-w-[34px] min-h-[34px]">
-<i id="app-sync-status-icon" class="fa-solid fa-circle-notch fa-spin"></i>
+<button id="app-sync-status" type="button" role="status" aria-live="polite" aria-label="Firebase bağlantı durumu ve ayarları" title="Firebase bağlantı durumu ve ayarları — ayrıntılar için dokunun" onclick="ayarlarKontrolluGecis()" class="inline-flex items-center justify-center gap-1.5 p-0 sm:px-1 sm:py-1 text-[10px] sm:text-xs font-semibold text-slate-300 whitespace-nowrap shrink-0 w-auto h-auto min-w-0 min-h-0 bg-transparent border-0 rounded-none shadow-none">
+<span id="app-sync-status-icon" aria-hidden="true" class="text-base leading-none">☁</span>
 <span id="app-sync-status-text" class="hidden sm:inline truncate">Durum kontrol ediliyor</span>
 </button>
 <button class="text-slate-400 hover:text-red-500 p-1.5 transition" onclick="cikisYap()" title="Çıkış Yap">
@@ -4777,27 +4777,41 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 return;
             }
 
-            // İnternet ve Firebase hazırsa önce en güncel kullanıcıları al.
-            // Bağlantı yoksa veya istek başarısızsa yerel önbellek korunur.
-            if (!cevrimdisiGiris && sistemAyarlari.firebaseAktif) {
-                try { await bulutKullanicilariniGuncelle(); }
-                catch (bulutHatasi) { console.warn('Bulut kullanıcıları alınamadı; cihazdaki kayıtlı kullanıcılar kullanılacak:', bulutHatasi); }
-            }
             const normalizeKullanici = v => String(v ?? '').normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g, '').trim().toLocaleLowerCase('tr-TR');
-            // Giriş anında bellekteki listeye ek olarak her iki kalıcı yerel önbelleği de oku.
-            // Böylece boş/eski ana anahtar, dolu çevrimdışı yedek anahtarın önüne geçemez.
-            const anaYerelKullanicilar = kullanicilariDiziyeCevir(yerelKayitOku('pos_system_users_v4', null));
-            const yedekYerelKullanicilar = kullanicilariDiziyeCevir(yerelKayitOku('pos_system_users_offline_cache_v1', null));
-            const kullaniciKayitlari = anaYerelKullanicilar.length
-                ? anaYerelKullanicilar
-                : (yedekYerelKullanicilar.length ? yedekYerelKullanicilar : kullanicilariDiziyeCevir(sistemKullanicilari));
-            if (kullaniciKayitlari.length) sistemKullanicilari = kullaniciKayitlari;
-            let eslesenKullanici = kullaniciKayitlari.find(u => {
+            const kullaniciylaEsles = liste => liste.find(u => {
                 const kayitAdi = u?.name ?? u?.username ?? u?.kullaniciAdi ?? u?.kullanıcıAdı ?? u?.ad ?? '';
                 const kayitSifresi = String(u?.pass ?? u?.password ?? u?.sifre ?? u?.şifre ?? u?.parola ?? '').trim();
                 return normalizeKullanici(kayitAdi) === normalizeKullanici(girilenKullaniciAdi) && kayitSifresi === girilenSifre;
             });
-            // Sabit Admin/1234 arka kapısı yoktur; yalnızca kayıtlı kullanıcı bilgileri kabul edilir.
+            // ÖNCE yerel doğrulama: navigator.onLine, Wi-Fi bağlı ama internet yokken true
+            // dönebilir. Bu nedenle girişten önce Firebase isteğinin tamamlanmasını bekleme.
+            const anaYerelKullanicilar = kullanicilariDiziyeCevir(yerelKayitOku('pos_system_users_v4', null));
+            const yedekYerelKullanicilar = kullanicilariDiziyeCevir(yerelKayitOku('pos_system_users_offline_cache_v1', null));
+            let kullaniciKayitlari = anaYerelKullanicilar.length
+                ? anaYerelKullanicilar
+                : (yedekYerelKullanicilar.length ? yedekYerelKullanicilar : kullanicilariDiziyeCevir(sistemKullanicilari));
+            if (kullaniciKayitlari.length) sistemKullanicilari = kullaniciKayitlari;
+            let eslesenKullanici = kullaniciylaEsles(kullaniciKayitlari);
+
+            // Yerel kopyada eşleşme yoksa çevrimiçi ortamda buluttan güncel listeyi
+            // en fazla 2,5 saniye bekleyerek al. Yerel eşleşme varsa ağ isteği girişe engel olmaz.
+            if (!eslesenKullanici && navigator.onLine && sistemAyarlari.firebaseAktif) {
+                try {
+                    await Promise.race([
+                        bulutKullanicilariniGuncelle(),
+                        new Promise((_, reject) => setTimeout(() => reject(new Error('Firebase kullanıcı sorgusu zaman aşımına uğradı')), 2500))
+                    ]);
+                } catch (bulutHatasi) {
+                    console.warn('Firebase kullanıcıları zamanında alınamadı; yerel kullanıcılarla devam ediliyor:', bulutHatasi);
+                }
+                const anaSon = kullanicilariDiziyeCevir(yerelKayitOku('pos_system_users_v4', null));
+                const yedekSon = kullanicilariDiziyeCevir(yerelKayitOku('pos_system_users_offline_cache_v1', null));
+                kullaniciKayitlari = anaSon.length ? anaSon : (yedekSon.length ? yedekSon : kullanicilariDiziyeCevir(sistemKullanicilari));
+                if (kullaniciKayitlari.length) sistemKullanicilari = kullaniciKayitlari;
+                eslesenKullanici = kullaniciylaEsles(kullaniciKayitlari);
+            }
+            // Sabit Admin/1234 arka kapısı yoktur; yalnızca cihazda kayıtlı veya
+            // çevrimiçiyken Firebase'den alınmış gerçek kullanıcı bilgileri kabul edilir.
             
             if (eslesenKullanici) {
                 // Kimlik bilgileri doğruysa, dönem/bulut verisi hataları oturum açmayı engellemesin.
@@ -6391,31 +6405,32 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
             let text = '', iconClass = '', colors = '';
             if (!configVar) {
                 text = 'Firebase ayarlı değil'; iconClass = 'fa-solid fa-cloud-slash';
-                colors = 'border-slate-600 bg-slate-800 text-slate-300';
+                colors = 'text-slate-300';
             } else if (sistemAyarlari.firebaseAktif !== true) {
                 text = 'Yerel mod'; iconClass = 'fa-solid fa-hard-drive';
-                colors = 'border-slate-600 bg-slate-800 text-slate-300';
+                colors = 'text-slate-300';
             } else if (!navigator.onLine) {
                 text = items.length ? `Çevrimdışı · ${items.length} bekleyen` : 'Çevrimdışı';
-                iconClass = 'fa-solid fa-wifi-slash'; colors = 'border-amber-500/50 bg-amber-950/60 text-amber-300';
+                iconClass = 'fa-solid fa-wifi-slash'; colors = 'text-amber-300';
             } else if (!window.firebaseReady || !window.database) {
                 text = items.length ? `Firebase bekliyor · ${items.length}` : 'Firebase başlatılamadı';
-                iconClass = 'fa-solid fa-triangle-exclamation'; colors = 'border-red-500/50 bg-red-950/50 text-red-300';
+                iconClass = 'fa-solid fa-triangle-exclamation'; colors = 'text-red-300';
             } else if (window.firebaseServerConnected === false) {
                 text = items.length ? `Bağlantı yok · ${items.length} bekleyen` : 'Firebase bağlantısı yok';
-                iconClass = 'fa-solid fa-cloud-arrow-down'; colors = 'border-amber-500/50 bg-amber-950/60 text-amber-300';
+                iconClass = 'fa-solid fa-cloud-arrow-down'; colors = 'text-amber-300';
             } else if (window.firebaseServerConnected !== true) {
                 text = 'Firebase bağlanıyor'; iconClass = 'fa-solid fa-circle-notch fa-spin';
-                colors = 'border-slate-600 bg-slate-800 text-slate-300';
+                colors = 'text-slate-300';
             } else if (items.length || window.firebaseLastLoadOk !== true) {
                 text = items.length ? `Senkronizasyon bekliyor · ${items.length}` : 'Veriler kontrol ediliyor';
-                iconClass = 'fa-solid fa-cloud-arrow-up'; colors = 'border-amber-500/50 bg-amber-950/60 text-amber-300';
+                iconClass = 'fa-solid fa-cloud-arrow-up'; colors = 'text-amber-300';
             } else {
                 text = 'Senkronize edildi'; iconClass = 'fa-solid fa-cloud-check';
-                colors = 'border-emerald-500/50 bg-emerald-950/50 text-emerald-300';
+                colors = 'text-emerald-300';
             }
-            chip.className = `inline-flex items-center justify-center gap-1.5 rounded-full border p-2 sm:px-2 sm:py-1 min-w-[34px] min-h-[34px] text-[10px] sm:text-xs font-semibold whitespace-nowrap shrink-0 ${colors}`;
-            icon.className = iconClass;
+            chip.className = `inline-flex items-center justify-center gap-1.5 p-0 sm:px-1 sm:py-1 w-auto h-auto min-w-0 min-h-0 bg-transparent border-0 rounded-none shadow-none text-[10px] sm:text-xs font-semibold whitespace-nowrap shrink-0 ${colors}`;
+            icon.className = 'text-lg leading-none';
+            icon.textContent = '☁';
             label.textContent = text;
             chip.title = !configVar
                 ? 'Firebase bağlantı bilgileri girilmemiş. Uygulama yerel kayıtlarla çalışır.'
