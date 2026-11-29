@@ -3431,15 +3431,12 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
         }
 
         window.addEventListener('DOMContentLoaded', async () => {
-            // Bulut verisi varsa ilk yerel kayıt işleminden önce yükle; boş bulut yerel veriyi ezmesin.
-            await firebaseVerileriniYukle();
-            firebaseBekleyenDurumunuGuncelle();
-            if (sistemAyarlari.firebaseAktif === true && window.firebaseLastLoadOk === true) {
-                try { await firebaseBekleyenYazmalariTekrarla(false); } catch (e) { console.warn('Bekleyen Firebase aktarımları başlatılamadı:', e); }
-            }
+            // ÖNCE yerel başlangıç: Firebase yanıtını beklemek giriş ekranını ve listeleri kilitlemesin.
+            // Bulut yüklemesi, yerel arayüz ve giriş listeleri hazırlandıktan sonra arka planda başlatılır.
+            try { firebaseBekleyenDurumunuGuncelle(); } catch (_) {}
             // Eski cihaz/bulut kayıtlarındaki önceki açık değerleri yalnızca bir kez kapat.
             const ilkOzellikKurulumu = ozellikIlkKurulumunuUygula();
-            if (ilkOzellikKurulumu) await sistemAyarlariKaydet(true);
+            if (ilkOzellikKurulumu) Promise.resolve().then(() => sistemAyarlariKaydet(true)).catch(e => console.warn('İlk ayar eşitlemesi ertelendi:', e));
 
             // Bu sürümün ilk açılışında Garson ve Adisyon ayarlarını bir kez kapat.
             // v2 anahtarları, önceki sürümde oluşmuş işaretleri aşarak eski cihazlarda da düzeltme yapar.
@@ -3457,7 +3454,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 }
                 if (garsonIlkKapama || adisyonIlkKapama) {
                     try { localStorage.setItem('pos_system_settings_v4', JSON.stringify(sistemAyarlari)); } catch (_) {}
-                    await sistemAyarlariKaydet(true);
+                    Promise.resolve().then(() => sistemAyarlariKaydet(true)).catch(e => console.warn('İlk ayar eşitlemesi ertelendi:', e));
                 }
             } catch (hata) {
                 sistemAyarlari.garsonAktif = false;
@@ -3524,7 +3521,24 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 girisFormu.dataset.loginHandlerBound = 'true';
                 girisFormu.addEventListener('submit', girisKontrol);
             }
-            firebaseCanliEsitlemeyiBaslat(true);
+            // Canlı Firebase dinleyicileri yerel arayüz kurulduktan ve bağlantı doğrulandıktan sonra açılır.
+            // navigator.onLine tek başına internet erişimini garanti etmez; bu nedenle önce zaman sınırlı
+            // başlangıç okuması yapılır ve başarısızsa çevrimdışı arayüz aynen çalışmaya devam eder.
+            if (navigator.onLine && sistemAyarlari.firebaseAktif === true) {
+                Promise.resolve().then(async () => {
+                    try {
+                        const yukleme = firebaseVerileriniYukle();
+                        const zamanAsimi = new Promise(resolve => setTimeout(() => resolve(false), 5000));
+                        const basarili = await Promise.race([yukleme, zamanAsimi]);
+                        if (basarili && window.firebaseLastLoadOk === true) {
+                            try { firebaseBekleyenDurumunuGuncelle(); } catch (_) {}
+                            try { await firebaseBekleyenYazmalariTekrarla(false); } catch (e) { console.warn('Bekleyen Firebase aktarımları başlatılamadı:', e); }
+                            try { donemSecenekleriniGuncelle(); girisDropdownKullanicilariniGoster(); } catch (_) {}
+                            try { firebaseCanliEsitlemeyiBaslat(true); } catch (e) { console.warn('Firebase canlı eşitleme başlatılamadı:', e); }
+                        }
+                    } catch (e) { console.warn('Firebase başlangıç eşitlemesi başarısız; yerel kayıtlarla devam ediliyor:', e); }
+                });
+            }
             // Oturum zaten açıksa satış sekmesini tam olarak etkinleştir.
             // Yalnızca ürünleri çizmek yeterli olmayabilir; sekme geçişindeki
             // görünürlük ve satış arayüzü hazırlıkları da ilk açılışta çalışmalıdır.
