@@ -1333,7 +1333,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
 <h2 class="text-xl font-bold tracking-tight" id="auth-company-title">Hızlı POS Pro</h2>
 <p class="text-xs text-slate-400 mt-1">Güvenli Giriş Paneli</p>
 </div>
-<form class="space-y-4" id="auth-login-form" novalidate="" onsubmit="girisKontrol(event)">
+<form class="space-y-4" id="auth-login-form" novalidate="">
 <div class="text-left">
 <label class="block text-[10px] font-bold text-slate-400 mb-1" for="auth-period">Çalışma Dönemi</label>
 <div class="relative text-left">
@@ -4760,6 +4760,8 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
 
         async function girisKontrol(e) {
             if (e && typeof e.preventDefault === 'function') e.preventDefault();
+            if (window.__hizliSatisLoginRunning) return;
+            window.__hizliSatisLoginRunning = true;
             try {
                 const donemSecim = document.getElementById('auth-period');
                 const donemEtiketi = document.getElementById('auth-period-label');
@@ -4820,8 +4822,10 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 try { if (secilenDonem) donemVerisiniYukle(secilenDonem); }
                 catch (hata) { console.warn('Dönem verisi yüklenemedi; yerel verilerle devam ediliyor:', hata); }
                 if (!cevrimdisiGiris && sistemAyarlari.firebaseAktif) {
-                    try { await firebaseVerileriniYukle({ preserveActivePeriod: true }); }
-                    catch (hata) { console.warn('Bulut verileri yüklenemedi; yerel verilerle devam ediliyor:', hata); }
+                    // Giriş işlemini ağ yanıtına bağlama: bağlantı varmış gibi görünse bile
+                    // internet erişimi yoksa Firebase isteği beklemede kalabilir.
+                    Promise.resolve().then(() => firebaseVerileriniYukle({ preserveActivePeriod: true }))
+                        .catch(hata => console.warn('Arka plan Firebase eşitlemesi başarısız; yerel veriler kullanılmaya devam ediyor:', hata));
                 } else {
                     console.info('Çevrimdışı oturum: kayıtlı yerel veriler kullanılacak.');
                 }
@@ -4858,6 +4862,8 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 console.error('Giriş sırasında hata oluştu:', hata);
                 try { onayModaliniGoster('Giriş yapılamadı', 'Giriş sırasında bir hata oluştu. Sayfayı yenileyip tekrar deneyin. Ayrıntı için tarayıcı konsolunu kontrol edin.', null, true); }
                 catch (_) { alert('Giriş yapılamadı. Sayfayı yenileyip tekrar deneyin.'); }
+            } finally {
+                window.__hizliSatisLoginRunning = false;
             }
         }
 
