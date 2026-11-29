@@ -2926,11 +2926,13 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
         // Ana anahtar boş/bozuksa yedek önbellek kullanılır.
         const yerelKullaniciIlkKaydi = yerelKayitOku('pos_system_users_v4', null);
         const yedekKullaniciIlkKaydi = yerelKayitOku('pos_system_users_offline_cache_v1', null);
-        let sistemKullanicilari = kullanicilariDiziyeCevir(
-            Array.isArray(yerelKullaniciIlkKaydi) || (yerelKullaniciIlkKaydi && typeof yerelKullaniciIlkKaydi === 'object')
-                ? yerelKullaniciIlkKaydi
-                : (yedekKullaniciIlkKaydi || [])
-        );
+        // Ana önbellek boş bir dizi olsa bile yedek önbellekteki kullanıcıları kaybetme.
+        // Önce ana kayıt normalize edilir; içinde geçerli kullanıcı yoksa yedek kayıt denenir.
+        const anaOnbellekKullanicilari = kullanicilariDiziyeCevir(yerelKullaniciIlkKaydi);
+        const yedekOnbellekKullanicilari = kullanicilariDiziyeCevir(yedekKullaniciIlkKaydi);
+        let sistemKullanicilari = anaOnbellekKullanicilari.length
+            ? anaOnbellekKullanicilari
+            : yedekOnbellekKullanicilari;
         function kullaniciOnbelleginiSakla(liste = sistemKullanicilari) {
             const temiz = kullanicilariDiziyeCevir(liste);
             if (!temiz.length) return false;
@@ -4765,9 +4767,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                     donemSecim.value = donemler[0].id;
                     if (donemEtiketi) donemEtiketi.value = donemler[0].name || 'Genel Dönem';
                 }
-            // Çevrimdışı giriş: Firebase'den daha önce bu cihaza eşitlenmiş
-            // kullanıcı listesi pos_system_users_v4 anahtarında tutulur.
-            // İnternet yokken bulut sorgusu yapılmaz; yerel kullanıcı önbelleği kullanılır.
+            // Çevrimdışı girişte Firebase çağrısı yapılmaz; ana ve yedek yerel kullanıcı kayıtları kullanılır.
             const cevrimdisiGiris = !navigator.onLine || !window.firebaseReady || !window.database;
             const girilenKullaniciAdi = document.getElementById('auth-username').value.trim();
             const girilenSifre = document.getElementById('auth-password').value.trim();
@@ -4783,11 +4783,19 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 try { await bulutKullanicilariniGuncelle(); }
                 catch (bulutHatasi) { console.warn('Bulut kullanıcıları alınamadı; cihazdaki kayıtlı kullanıcılar kullanılacak:', bulutHatasi); }
             }
-            const normalizeKullanici = v => String(v ?? '').trim().toLocaleLowerCase('tr-TR');
-            const kullaniciKayitlari = kullanicilariDiziyeCevir(sistemKullanicilari);
+            const normalizeKullanici = v => String(v ?? '').normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g, '').trim().toLocaleLowerCase('tr-TR');
+            // Giriş anında bellekteki listeye ek olarak her iki kalıcı yerel önbelleği de oku.
+            // Böylece boş/eski ana anahtar, dolu çevrimdışı yedek anahtarın önüne geçemez.
+            const anaYerelKullanicilar = kullanicilariDiziyeCevir(yerelKayitOku('pos_system_users_v4', null));
+            const yedekYerelKullanicilar = kullanicilariDiziyeCevir(yerelKayitOku('pos_system_users_offline_cache_v1', null));
+            const kullaniciKayitlari = anaYerelKullanicilar.length
+                ? anaYerelKullanicilar
+                : (yedekYerelKullanicilar.length ? yedekYerelKullanicilar : kullanicilariDiziyeCevir(sistemKullanicilari));
+            if (kullaniciKayitlari.length) sistemKullanicilari = kullaniciKayitlari;
             let eslesenKullanici = kullaniciKayitlari.find(u => {
+                const kayitAdi = u?.name ?? u?.username ?? u?.kullaniciAdi ?? u?.kullanıcıAdı ?? u?.ad ?? '';
                 const kayitSifresi = String(u?.pass ?? u?.password ?? u?.sifre ?? u?.şifre ?? u?.parola ?? '').trim();
-                return normalizeKullanici(u?.name) === normalizeKullanici(girilenKullaniciAdi) && kayitSifresi === girilenSifre;
+                return normalizeKullanici(kayitAdi) === normalizeKullanici(girilenKullaniciAdi) && kayitSifresi === girilenSifre;
             });
             // Sabit Admin/1234 arka kapısı yoktur; yalnızca kayıtlı kullanıcı bilgileri kabul edilir.
             
@@ -8762,7 +8770,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                     <div onclick="${tukendiMi ? '' : `sepeteEkle('${safeId}')`}" class="cursor-pointer">
                         <div class="sales-product-meta flex justify-between items-center gap-1 mb-0.5 px-0.5 opacity-80 text-[9px] sm:text-[10px]">
                             <span class="${tukendiMi ? 'text-red-500 font-black' : ''}">${tukendiMi ? 'TÜKENDİ' : kalanStok <= kritikEsik ? `KRİTİK: ${kalanStok}` : `Stok: ${kalanStok}`}</span>
-                            <span class="shrink-0 rounded px-1 py-0.5 border ${isLight ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-emerald-950/40 border-emerald-800/60 text-emerald-300'}">KDV %${(Number.isFinite(Number(p.vatRate)) && Number(p.vatRate) >= 0 && Number(p.vatRate) <= 100 ? Number(p.vatRate) : 20).toLocaleString('tr-TR', { maximumFractionDigits: 2 })}</span>
+
                         </div>
                         <div class="sales-product-price text-center font-mono ${priceBg} rounded border">
                             ₺${Number(p.price || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -9001,7 +9009,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                     <div class="flex-1 min-w-0">
                         ${sistemAyarlari.fisYazdirmaModu === 'coklu' ? `<label class="flex items-center gap-1 text-[9px] opacity-90 mb-0.5"><input type="checkbox" ${item.fisYazdir !== false ? 'checked' : ''} onchange="sepetUrunFisSeciminiDegistir('${safeItemId}', this.checked)" class="accent-emerald-500"> Fişe dahil</label>` : ''}
                         <h4 class="text-[11px] font-semibold truncate tracking-tight">${htmlGuvenli(item.product.name)}</h4>
-                        <div class="text-[9px] opacity-75 font-mono">₺${Number(item.product.price).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} x ${item.qty} · KDV dâhil (%${Number(item.product.vatRate ?? 20)})</div>
+                        <div class="text-[9px] opacity-75 font-mono">₺${Number(item.product.price).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} x ${item.qty}</div>
                     </div>
                     <div class="flex items-center space-x-1.5">
                         <div class="flex items-center ${counterBg} rounded-md border shadow-sm">
