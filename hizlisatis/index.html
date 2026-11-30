@@ -7985,6 +7985,8 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 } else {
                     source.kitchenStatus = 'completed';
                     source.kitchenCompletedAt = stamp;
+                    // Satışın teslim durumunu ortak müşteri takip kaydına da yaz.
+                    if (!id.startsWith('AD-')) musteriIzlemeKaydiniYaz(source);
                 }
             } else if (id.startsWith('MUS-')) {
                 try {
@@ -8035,6 +8037,8 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 if (!sale || !tamamla(sale.items)) { islemBildirimiGoster('Önce tüm ürünler hazır olmalı.', 'error'); return; }
                 sale.kitchenStatus = 'completed';
                 sale.kitchenCompletedAt = stamp;
+                // Yerel satış durumu ile Firebase QR takip durumu aynı anda güncellensin.
+                musteriIzlemeKaydiniYaz(sale);
             }
             durumuKaydet();
             mutfakEkraniniGuncelle();
