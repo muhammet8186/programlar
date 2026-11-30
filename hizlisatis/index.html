@@ -1851,8 +1851,8 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
 <select aria-label="Kasiyer filtresi" class="theme-input bg-slate-950 text-xs px-2 py-1.5 rounded border border-slate-800" id="sales-history-cashier" onchange="gecmisTablosunuGuncelle()"><option value="">Tüm Kasiyerler</option></select>
 <select aria-label="Satış durumu filtresi" id="sales-history-status" onchange="gecmisTablosunuGuncelle()" class="theme-input bg-slate-950 text-xs px-2 py-1.5 rounded border border-slate-800"><option value="all">Tüm Durumlar</option><option value="active">Aktif Satışlar</option><option value="cancelled">İptal Edilenler</option></select>
 </div>
-<button class="text-xs bg-slate-600 hover:bg-slate-500 text-white px-2.5 py-1.5 rounded" onclick="tumGorunenFisleriSec(true)" type="button">Görünenleri Seç</button>
-<button class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1.5 rounded font-bold" onclick="topluFisYazdir()" type="button"><i class="fa-solid fa-print mr-1"></i> Toplu Fiş Yazdır</button>
+<button id="receipt-history-select-all-btn" class="text-xs bg-slate-600 hover:bg-slate-500 text-white px-2.5 py-1.5 rounded" onclick="tumGorunenFisleriSec(true)" type="button">Görünenleri Seç</button>
+<button id="receipt-history-bulk-print-btn" class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-1.5 rounded font-bold" onclick="topluFisYazdir()" type="button"><i class="fa-solid fa-print mr-1"></i> Toplu Fiş Yazdır</button>
 <button class="text-xs bg-blue-600 hover:bg-blue-500 text-white px-3.5 py-1.5 rounded font-medium transition flex items-center gap-1" onclick="satislarExcelAktar()" type="button">
 <i class="fa-solid fa-file-excel"></i> Excel
                     </button>
@@ -2127,6 +2127,16 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
 <div class="theme-subbar flex items-center justify-between bg-slate-950 p-3 rounded border border-slate-800">
 <div>
+<div class="text-xs font-semibold">Bu cihazda fiş yazdırma</div>
+<div class="text-[10px] text-slate-400 mt-0.5">Kapalıysa bu cihazda otomatik ve manuel fiş yazdırma kapatılır. Diğer cihazlar etkilenmez.</div>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input class="sr-only peer" id="setting-device-receipt-print-toggle" onchange="cihazFisYazdirmaAyariniDegistir(this.checked)" type="checkbox" checked/>
+<div class="w-9 h-5 bg-slate-800 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+</label>
+</div>
+<div class="theme-subbar flex items-center justify-between bg-slate-950 p-3 rounded border border-slate-800">
+<div>
 <div class="text-xs font-semibold">Satış Sonrası Fiş Yazdır</div>
 <div class="text-[10px] text-slate-400 mt-0.5">Satışta otomatik fiş dökümü açılır.</div>
 </div>
@@ -2158,7 +2168,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
 <label class="text-[11px]">Yazı boyutu<select id="setting-receipt-font-scale" class="theme-input w-full mt-1 bg-slate-900 border border-slate-700 rounded px-2 py-2 text-xs" onchange="fisYazdirmaGorunumAyariniDegistir()"><option value="90">Küçük (%90)</option><option value="100" selected>Normal (%100)</option><option value="110">Büyük (%110)</option><option value="120">Çok büyük (%120)</option></select></label>
 <label class="text-[11px]">Satır aralığı<select id="setting-receipt-line-height" class="theme-input w-full mt-1 bg-slate-900 border border-slate-700 rounded px-2 py-2 text-xs" onchange="fisYazdirmaGorunumAyariniDegistir()"><option value="1.2">Sıkı</option><option value="1.4" selected>Normal</option><option value="1.6">Rahat</option><option value="1.8">Geniş</option></select></label>
 </div>
-<div class="flex flex-wrap items-center justify-between gap-2 mt-3"><span class="text-[10px] text-slate-400">Bu ayarlar yalnızca fiş baskısını etkiler; satış tutarlarını değiştirmez.</span><button type="button" onclick="fisYazdirmaOnizlemesiniAc()" class="rounded bg-cyan-700 hover:bg-cyan-600 px-3 py-2 text-xs font-bold text-white"><i class="fa-solid fa-print mr-1"></i> Fiş yazdırma önizlemesi</button></div>
+<div class="flex flex-wrap items-center justify-between gap-2 mt-3"><span class="text-[10px] text-slate-400">Bu ayarlar yalnızca fiş baskısını etkiler; satış tutarlarını değiştirmez.</span><button id="receipt-preview-btn" type="button" onclick="fisYazdirmaOnizlemesiniAc()" class="rounded bg-cyan-700 hover:bg-cyan-600 px-3 py-2 text-xs font-bold text-white"><i class="fa-solid fa-print mr-1"></i> Fiş yazdırma önizlemesi</button></div>
 </div>
 <div class="theme-subbar bg-slate-950 p-3 rounded border border-slate-800">
 <div class="text-xs font-semibold">Yazdırma yöntemi</div>
@@ -2595,8 +2605,8 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
 </div>
 <div class="flex space-x-2 pt-2 no-print font-sans">
 <button class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded text-xs transition" onclick="modalKapat('modal-receipt')" type="button">Kapat</button>
-<button class="flex-1 py-2.5 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded text-xs flex items-center justify-center gap-1.5 shadow transition" onclick="yazdirmaTetikle()" type="button"><i class="fa-solid fa-print"></i> Yazdır</button>
-<button class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded text-xs flex items-center justify-center gap-1.5 shadow transition" onclick="pdfFisKaydet()" type="button"><i class="fa-solid fa-file-pdf"></i> PDF Kaydet</button>
+<button id="receipt-manual-print-btn" class="flex-1 py-2.5 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded text-xs flex items-center justify-center gap-1.5 shadow transition" onclick="yazdirmaTetikle()" type="button"><i class="fa-solid fa-print"></i> Yazdır</button>
+<button id="receipt-pdf-btn" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded text-xs flex items-center justify-center gap-1.5 shadow transition" onclick="pdfFisKaydet()" type="button"><i class="fa-solid fa-file-pdf"></i> PDF Kaydet</button>
 </div>
 </div>
 </div>
@@ -4827,42 +4837,40 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
         }
 
         async function bulutKullanicilariniGuncelle() {
-            if (!(sistemAyarlari.firebaseAktif && window.firebaseReady && window.database && window.dbGet && window.dbRef)) return false;
+            if (!(sistemAyarlari.firebaseAktif && window.firebaseReady && window.database && window.dbGet && window.dbRef)) {
+                return { ok: false, users: [], reason: 'Firebase bağlantısı hazır değil.' };
+            }
             try {
                 const kok = kokDugumGetir();
                 let snap = await window.dbGet(window.dbRef(window.database, `${kok}/sistem_kullanicilari`));
                 if (!snap.exists()) snap = await window.dbGet(window.dbRef(window.database, `${kok}/pos_system_users`));
-                const veri = snap.exists() ? snap.val() : null;
-                const kullaniciListesi = kullanicilariDiziyeCevir(veri);
-                if (kullaniciListesi.length) {
-                    // Firebase listesi eksik/filtrelenmiş olsa bile daha önce bu cihazda
-                    // doğrulanmış kullanıcıları kaybetme. Aynı kullanıcıda bulut kaydı önceliklidir.
-                    const normalizeAd = v => String(v ?? '').trim().toLocaleLowerCase('tr-TR');
-                    const yerelListe = kullanicilariDiziyeCevir(sistemKullanicilari);
-                    const birlesik = [...kullaniciListesi];
-                    const bulutAdlari = new Set(birlesik.map(u => normalizeAd(u.name)));
-                    yerelListe.forEach(yerel => {
-                        const ad = normalizeAd(yerel.name);
-                        if (ad && !bulutAdlari.has(ad)) birlesik.push(yerel);
-                    });
-                    sistemKullanicilari = kullanicilariDiziyeCevir(birlesik);
-                    kullaniciOnbelleginiSakla(sistemKullanicilari);
+
+                // Bulutta kayıt varsa tek doğruluk kaynağı Firebase'dir. Yerel eski
+                // Admin/1234 kaydını bulut listesine eklemek veya onunla girişe izin vermek yok.
+                if (snap.exists()) {
+                    const kullaniciListesi = kullanicilariDiziyeCevir(snap.val());
+                    sistemKullanicilari = kullaniciListesi;
+                    if (kullaniciListesi.length) kullaniciOnbelleginiSakla(kullaniciListesi);
                     girisDropdownKullanicilariniGoster();
-                    return true;
+                    return { ok: true, users: kullaniciListesi, source: 'firebase' };
                 }
-                // Firebase'de henüz kullanıcı yoksa yerel kullanıcı listesini (Yönetici dahil)
-                // ilk kez buluta aktar. Böylece yönetici hesabı diğer cihazlarda da görünür.
+
+                // Yalnızca Firebase'de iki kullanıcı düğümü de gerçekten yoksa ilk kurulum:
+                // bu cihazdaki kullanıcı listesini bir defa buluta aktar.
                 const yerelKullanicilar = kullanicilariDiziyeCevir(sistemKullanicilari);
                 if (yerelKullanicilar.length && window.dbSet) {
                     await window.dbSet(window.dbRef(window.database, `${kok}/sistem_kullanicilari`), yerelKullanicilar);
-                    sistemKullanicilari = kullanicilariDiziyeCevir(yerelKullanicilar);
-                    try { kullaniciOnbelleginiSakla(sistemKullanicilari); } catch (_) {}
+                    sistemKullanicilari = yerelKullanicilar;
+                    kullaniciOnbelleginiSakla(yerelKullanicilar);
                     girisDropdownKullanicilariniGoster();
-                    console.info('Yerel kullanıcılar (Yönetici dahil) Firebase’e ilk kez kaydedildi.');
-                    return true;
+                    console.info('İlk kurulum kullanıcıları Firebase’e kaydedildi.');
+                    return { ok: true, users: yerelKullanicilar, source: 'initialized' };
                 }
-            } catch (err) { console.warn('Bulut kullanıcıları okunamadı; yerel kullanıcılar kullanılacak:', err); }
-            return false;
+                return { ok: true, users: [], source: 'empty' };
+            } catch (err) {
+                console.warn('Firebase kullanıcıları okunamadı:', err);
+                return { ok: false, users: [], reason: err?.message || 'Firebase kullanıcıları okunamadı.' };
+            }
         }
 
         async function girisKontrol(e) {
@@ -4892,30 +4900,37 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 const kayitSifresi = String(u?.pass ?? u?.password ?? u?.sifre ?? u?.şifre ?? u?.parola ?? '').trim();
                 return normalizeKullanici(kayitAdi) === normalizeKullanici(girilenKullaniciAdi) && kayitSifresi === girilenSifre;
             });
-            // ÖNCE yerel doğrulama: navigator.onLine, Wi-Fi bağlı ama internet yokken true
-            // dönebilir. Bu nedenle girişten önce Firebase isteğinin tamamlanmasını bekleme.
             const anaYerelKullanicilar = kullanicilariDiziyeCevir(yerelKayitOku('pos_system_users_v4', null));
             const yedekYerelKullanicilar = kullanicilariDiziyeCevir(yerelKayitOku('pos_system_users_offline_cache_v1', null));
             let kullaniciKayitlari = anaYerelKullanicilar.length
                 ? anaYerelKullanicilar
                 : (yedekYerelKullanicilar.length ? yedekYerelKullanicilar : kullanicilariDiziyeCevir(sistemKullanicilari));
-            if (kullaniciKayitlari.length) sistemKullanicilari = kullaniciKayitlari;
-            let eslesenKullanici = kullaniciylaEsles(kullaniciKayitlari);
+            let eslesenKullanici = null;
 
-            // Yerel kopyada eşleşme yoksa çevrimiçi ortamda buluttan güncel listeyi
-            // en fazla 2,5 saniye bekleyerek al. Yerel eşleşme varsa ağ isteği girişe engel olmaz.
-            if (!eslesenKullanici && navigator.onLine && sistemAyarlari.firebaseAktif) {
+            if (!cevrimdisiGiris && sistemAyarlari.firebaseAktif) {
+                // Çevrimiçiyken her girişte önce Firebase'deki güncel kullanıcıları al.
+                // Eski cihaz önbelleği, bulut sorgusu başarılıysa kimlik doğrulamada kullanılmaz.
+                let bulutSonucu;
                 try {
-                    await Promise.race([
+                    bulutSonucu = await Promise.race([
                         bulutKullanicilariniGuncelle(),
-                        new Promise((_, reject) => setTimeout(() => reject(new Error('Firebase kullanıcı sorgusu zaman aşımına uğradı')), 2500))
+                        new Promise((_, reject) => setTimeout(() => reject(new Error('Firebase kullanıcı sorgusu zaman aşımına uğradı. Bağlantınızı kontrol edip tekrar deneyin.')), 5000))
                     ]);
                 } catch (bulutHatasi) {
-                    console.warn('Firebase kullanıcıları zamanında alınamadı; yerel kullanıcılarla devam ediliyor:', bulutHatasi);
+                    console.warn('Firebase kullanıcı doğrulaması yapılamadı:', bulutHatasi);
+                    onayModaliniGoster('Firebase bağlantısı doğrulanamadı', 'Çevrimiçisiniz ancak güncel kullanıcı bilgileri Firebase’den alınamadı. Eski cihaz şifresiyle giriş yapılmadı. Bağlantıyı kontrol edip tekrar deneyin veya internet yoksa çevrimdışı deneyin.', null, true);
+                    return;
                 }
-                const anaSon = kullanicilariDiziyeCevir(yerelKayitOku('pos_system_users_v4', null));
-                const yedekSon = kullanicilariDiziyeCevir(yerelKayitOku('pos_system_users_offline_cache_v1', null));
-                kullaniciKayitlari = anaSon.length ? anaSon : (yedekSon.length ? yedekSon : kullanicilariDiziyeCevir(sistemKullanicilari));
+                if (!bulutSonucu || !bulutSonucu.ok) {
+                    onayModaliniGoster('Firebase bağlantısı doğrulanamadı', bulutSonucu?.reason || 'Güncel kullanıcı bilgileri alınamadı. Tekrar deneyin.', null, true);
+                    return;
+                }
+                kullaniciKayitlari = Array.isArray(bulutSonucu.users) ? bulutSonucu.users : [];
+                sistemKullanicilari = kullaniciKayitlari;
+                eslesenKullanici = kullaniciylaEsles(kullaniciKayitlari);
+            } else {
+                // Çevrimdışı girişte yalnızca son başarılı Firebase senkronizasyonundan
+                // kalan yerel kullanıcı önbelleği kullanılır.
                 if (kullaniciKayitlari.length) sistemKullanicilari = kullaniciKayitlari;
                 eslesenKullanici = kullaniciylaEsles(kullaniciKayitlari);
             }
@@ -5097,6 +5112,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
             if (headerFallback) headerFallback.classList.toggle('hidden', !!logo);
             if (emptyLabel) emptyLabel.classList.toggle('hidden', !!logo);
             document.getElementById('setting-print-toggle').checked = sistemAyarlari.otomatikYazdir === true;
+            cihazFisYazdirmaArayuzunuUygula();
             const receiptMode = document.getElementById('setting-receipt-mode');
             if (receiptMode) receiptMode.value = sistemAyarlari.fisYazdirmaModu || 'toplu';
             const receiptWidth = document.getElementById('setting-receipt-width');
@@ -6086,6 +6102,34 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
             sistemAyarlari.fisEkBilgiler = liste;
             sistemAyarlariKaydet();
             fisEkBilgileriniGoster();
+        }
+
+        // Fiş yazdırma izni cihaz bazındadır; Firebase/işletme ayarlarına dahil edilmez.
+        const CIHAZ_FIS_YAZDIRMA_ANAHTARI = 'pos_device_receipt_print_enabled_v1';
+        function cihazFisYazdirmaAktifMi() {
+            try { return localStorage.getItem(CIHAZ_FIS_YAZDIRMA_ANAHTARI) !== 'false'; }
+            catch (_) { return true; }
+        }
+        function cihazFisYazdirmaArayuzunuUygula() {
+            const aktif = cihazFisYazdirmaAktifMi();
+            const toggle = document.getElementById('setting-device-receipt-print-toggle');
+            if (toggle) toggle.checked = aktif;
+            ['receipt-manual-print-btn','receipt-pdf-btn','receipt-history-bulk-print-btn','receipt-history-select-all-btn','receipt-preview-btn'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.toggle('hidden', !aktif);
+            });
+            document.querySelectorAll('#sales-history-table .receipt-select, #sales-history-table .receipt-row-print-btn').forEach(el => {
+                const cell = el.closest('td');
+                if (cell) cell.classList.toggle('hidden', !aktif);
+            });
+            const historyPrint = document.getElementById('receipt-history-bulk-print-btn');
+            if (historyPrint) historyPrint.classList.toggle('hidden', !aktif);
+        }
+        function cihazFisYazdirmaAyariniDegistir(aktif) {
+            try { localStorage.setItem(CIHAZ_FIS_YAZDIRMA_ANAHTARI, aktif ? 'true' : 'false'); }
+            catch (_) { islemBildirimiGoster('Cihaz yazdırma tercihi kaydedilemedi.', 'error'); return; }
+            cihazFisYazdirmaArayuzunuUygula();
+            islemBildirimiGoster(aktif ? 'Bu cihazda fiş yazdırma açıldı.' : 'Bu cihazda fiş yazdırma kapatıldı. Diğer cihazlar etkilenmez.');
         }
 
         function yazdirmaAyariniDegistir(el) {
@@ -9708,7 +9752,7 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
                 catch (hata) { console.error('Satış bildirimi gösterilemedi:', hata); }
             }
 
-            if (sistemAyarlari.otomatikYazdir === true) {
+            if (sistemAyarlari.otomatikYazdir === true && cihazFisYazdirmaAktifMi()) {
                 // Otomatik yazdırmada da Ayarlar > Fiş yazdırma biçimi tercihini uygula.
                 try {
                     if (sistemAyarlari.fisYazdirmaModu === 'coklu') cokluUrunFisleriniYazdir(sale);
@@ -9842,6 +9886,7 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
         }
 
         async function cokluUrunFisleriniYazdir(sale) {
+            if (!cihazFisYazdirmaAktifMi()) return;
             // Çoklu fişte her ürün fişine aynı satış takip QR kodunu ekle.
             const takipQrHtml = await satisTakipQrHtmlHazirla(sale, '32mm', 'coklu');
             const selectedItems = (sale.items || []).filter(item => item.fisYazdir !== false);
@@ -9920,6 +9965,7 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
         });
 
         function tekFisYazdir(id) {
+            if (!cihazFisYazdirmaAktifMi()) return;
             const sale = (satisGecmisi || []).find(s => String(s.id) === String(id));
             if (!sale) { onayModaliniGoster('Fiş Bulunamadı', 'Seçilen satış kaydı bulunamadı.', null, true); return; }
             if (sistemAyarlari.fisYazdirmaModu === 'coklu') cokluUrunFisleriniYazdir(sale);
@@ -9927,6 +9973,7 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
         }
 
         function tekFisPdfKaydet(id) {
+            if (!cihazFisYazdirmaAktifMi()) return;
             const sale = (satisGecmisi || []).find(s => String(s.id) === String(id));
             if (!sale) { onayModaliniGoster('Fiş Bulunamadı', 'PDF olarak kaydedilecek satış kaydı bulunamadı.', null, true); return; }
             fisGoster(sale, false);
@@ -9938,6 +9985,7 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
         }
 
         async function topluFisYazdir() {
+            if (!cihazFisYazdirmaAktifMi()) return;
             const ids = [...document.querySelectorAll('#sales-history-table .receipt-select:checked')].map(el => el.dataset.saleId);
             const sales = (satisGecmisi || []).filter(s => ids.includes(String(s.id)));
             if (!sales.length) { onayModaliniGoster('Fiş Seçilmedi', 'Toplu yazdırmak için satış listesinden en az bir fiş seçin.', null, true); return; }
@@ -10052,7 +10100,8 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
             modal.classList.remove('hidden');
             modal.classList.add('flex');
 
-            if (otomatikYazdir) setTimeout(() => { yazdirmaTetikle(); }, 300);
+            cihazFisYazdirmaArayuzunuUygula();
+            if (otomatikYazdir && cihazFisYazdirmaAktifMi()) setTimeout(() => { yazdirmaTetikle(); }, 300);
         }
 
         function fisKagitGenisliginiDegistir(genislik) {
@@ -10100,6 +10149,7 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
         }
 
         function fisYazdirmaOnizlemesiniAc() {
+            if (!cihazFisYazdirmaAktifMi()) return;
             const modal = document.getElementById('modal-receipt');
             if (!modal || modal.classList.contains('hidden')) {
                 islemBildirimiGoster('Önizleme için önce bir satış fişi açın.');
@@ -10111,12 +10161,14 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
         }
 
         function pdfFisKaydet() {
+            if (!cihazFisYazdirmaAktifMi()) return;
             // Tarayıcı yazdırma penceresinde hedef olarak “PDF olarak kaydet” seçilir.
             fisKagitGenisliginiUygula();
             window.print();
         }
 
         function yazdirmaTetikle() {
+            if (!cihazFisYazdirmaAktifMi()) return;
             // Yazdırma görünümünü etkinleştir; baskı tamamlanınca fiş penceresini kapat.
             const modal = document.getElementById('modal-receipt');
             let tamamlandi = false;
@@ -12553,12 +12605,13 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
                     <td class="p-3 text-xs opacity-75 max-w-xs truncate">${htmlGuvenli(itemsDesc)}</td>
                     <td class="p-3 text-right font-mono font-bold text-emerald-600 dark:text-emerald-400">${(s.total || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                     <td class="p-3 text-center space-x-1">
-                        <button onclick="event.stopPropagation();tekFisYazdir('${safeId}')" type="button" class="text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 bg-emerald-500/10 p-1.5 rounded border border-emerald-500/20 transition" title="Fişi tekrar yazdır"><i class="fa-solid fa-print"></i> Tekrar</button>
+                        <button onclick="event.stopPropagation();tekFisYazdir('${safeId}')" type="button" class="receipt-row-print-btn text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 bg-emerald-500/10 p-1.5 rounded border border-emerald-500/20 transition" title="Fişi tekrar yazdır"><i class="fa-solid fa-print"></i> Tekrar</button>
                         ${islemYetkisiVar('sales_cancel') && !cancelled ? `<button onclick=\"event.stopPropagation();kismiIadeModaliniAc('${safeId}')\" type=\"button\" class=\"text-orange-700 dark:text-orange-300 hover:bg-orange-500/20 bg-orange-500/10 p-1.5 rounded border border-orange-500/20 transition\" title=\"Ürün bazında kısmi iade\"><i class=\"fa-solid fa-rotate-left\"></i> İade Et</button>` : ''}${islemYetkisiVar('sales_cancel') ? (cancelled ? `<button onclick=\"event.stopPropagation();satisIptaliniGeriAl('${safeId}')\" type=\"button\" class=\"text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 bg-amber-500/10 p-1.5 rounded border border-amber-500/20 transition\" title=\"İptali geri al\"><i class=\"fa-solid fa-rotate-left\"></i> Geri Al</button>` : `<button onclick=\"event.stopPropagation();satisIptalEtOnay('${safeId}')\" type=\"button\" class=\"text-red-700 dark:text-red-400 hover:bg-red-500/20 bg-red-500/10 p-1.5 rounded border border-red-500/20 transition\" title=\"Satışı iptal edilmiş olarak işaretle\"><i class=\"fa-solid fa-ban\"></i> İptal Et</button>`) : ''}
                     </td>
                 </tr>
                 `;
             }).join('');
+            cihazFisYazdirmaArayuzunuUygula();
         }
 
         function kismiIadeModaliniAc(id) {
@@ -13810,6 +13863,8 @@ if('serviceWorker' in navigator&&location.protocol!=='file:'){window.addEventLis
 
 
 <script id="receipt-design-settings-init">
+        document.addEventListener('DOMContentLoaded', () => { try { cihazFisYazdirmaArayuzunuUygula(); } catch (_) {} });
+
 // Ayarlar ekranı ilk açıldığında fiş ayar kartlarını gizli Tasarım Merkezi modalına taşı.
 // Böylece ana Ayarlar sayfasında yalnızca sabit açma butonu görünür.
 (function () {
