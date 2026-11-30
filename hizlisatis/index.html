@@ -3392,6 +3392,17 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                         return { alan, veri: null, ok: false, hata };
                     }
                 }));
+                // Bulutta kullanıcı listesi yok/boş olsa bile kökte firma verileri
+                // bulunuyorsa bu cihazın yerel varsayılan hesabı otomatik yüklenemez.
+                const kullaniciSonucu = sonuclar.find(x => x.alan?.tip === 'users');
+                if (kullaniciSonucu?.ok && !kullanicilariDiziyeCevir(kullaniciSonucu.veri || []).length) {
+                    const kokSnapKontrol = await window.dbGet(window.dbRef(db, kok));
+                    const kokKontrolVerisi = kokSnapKontrol && kokSnapKontrol.exists() ? kokSnapKontrol.val() : null;
+                    firebaseKullaniciYazmasiEngelli = !!(kokKontrolVerisi && typeof kokKontrolVerisi === 'object' &&
+                        Object.keys(kokKontrolVerisi).some(k => !['sistem_kullanicilari', 'pos_system_users'].includes(k)));
+                } else if (kullaniciSonucu?.ok) {
+                    firebaseKullaniciYazmasiEngelli = false;
+                }
                 sonuclar.forEach(({alan, veri, ok}) => {
                     if (!ok) return;
                     if (alan.tip === 'array' || alan.tip === 'users') {
@@ -4850,16 +4861,37 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 if (snap.exists()) {
                     const kullaniciListesi = kullanicilariDiziyeCevir(snap.val());
                     sistemKullanicilari = kullaniciListesi;
-                    if (kullaniciListesi.length) kullaniciOnbelleginiSakla(kullaniciListesi);
+                    if (kullaniciListesi.length) {
+                        firebaseKullaniciYazmasiEngelli = false;
+                        kullaniciOnbelleginiSakla(kullaniciListesi);
+                    } else {
+                        const kokSnap = await window.dbGet(window.dbRef(window.database, kok));
+                        const kokVerisi = kokSnap && kokSnap.exists() ? kokSnap.val() : null;
+                        firebaseKullaniciYazmasiEngelli = !!(kokVerisi && typeof kokVerisi === 'object' &&
+                            Object.keys(kokVerisi).some(k => !['sistem_kullanicilari', 'pos_system_users'].includes(k)));
+                    }
                     girisDropdownKullanicilariniGoster();
                     return { ok: true, users: kullaniciListesi, source: 'firebase' };
                 }
 
-                // Yalnızca Firebase'de iki kullanıcı düğümü de gerçekten yoksa ilk kurulum:
-                // bu cihazdaki kullanıcı listesini bir defa buluta aktar.
+                // Kullanıcı düğümü yoksa bunun gerçekten boş bir ilk kurulum mu,
+                // yoksa mevcut bir firmaya eklenen yeni cihaz mı olduğunu ayırt et.
+                // Kök düğümde başka firma verileri varsa yerel Admin/1234 hesabını
+                // kesinlikle mevcut firmanın kullanıcı listesi olarak yükleme.
+                const kokSnap = await window.dbGet(window.dbRef(window.database, kok));
+                const kokVerisi = kokSnap && kokSnap.exists() ? kokSnap.val() : null;
+                const kullaniciHariciVeriVar = !!(kokVerisi && typeof kokVerisi === 'object' &&
+                    Object.keys(kokVerisi).some(k => !['sistem_kullanicilari', 'pos_system_users'].includes(k)));
+                if (kullaniciHariciVeriVar) {
+                    firebaseKullaniciYazmasiEngelli = true;
+                    return { ok: false, users: [], reason: 'Bu Firebase firmasında kullanıcı kaydı bulunamadı. Güvenlik için yerel varsayılan Admin hesabı gönderilmedi. Firma kök yolunu ve kullanıcı kayıtlarını kontrol edin.' };
+                }
+
+                // Yalnızca tamamen boş Firebase kökünde ilk kurulum kullanıcılarını oluştur.
                 const yerelKullanicilar = kullanicilariDiziyeCevir(sistemKullanicilari);
                 if (yerelKullanicilar.length && window.dbSet) {
                     await window.dbSet(window.dbRef(window.database, `${kok}/sistem_kullanicilari`), yerelKullanicilar);
+                    firebaseKullaniciYazmasiEngelli = false;
                     sistemKullanicilari = yerelKullanicilar;
                     kullaniciOnbelleginiSakla(yerelKullanicilar);
                     girisDropdownKullanicilariniGoster();
@@ -5288,7 +5320,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 firebaseDizisiniGuvenliKaydet(`${kok}/${donemId}/kasa_hareketleri`, kasaHareketleri, 'Kasa hareketleri', 'kasa_hareketleri', 'kasaHareketleri', 'pos_cash_movements_v4'),
                 firebaseDizisiniGuvenliKaydet(`${kok}/${donemId}/bekleyen_sepetler`, bekleyenSepetler, 'Bekleyen sepetler', 'bekleyen_sepetler', 'bekleyenSepetler', 'pos_suspended_carts_v4'),
                 firebaseDizisiniGuvenliKaydet(`${kok}/${donemId}/kasa_hesaplari`, kasaHesaplari, 'Kasa tanımları', 'kasa_hesaplari', 'kasaHesaplari', 'pos_cash_accounts_v1'),
-                window.dbSet(window.dbRef(db, `${kok}/sistem_kullanicilari`), sistemKullanicilari)
+                (firebaseKullaniciYazmasiEngelli ? Promise.resolve(false) : window.dbSet(window.dbRef(db, `${kok}/sistem_kullanicilari`), sistemKullanicilari))
             ];
             await Promise.all(yazmalar);
         }
@@ -6590,6 +6622,9 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
         // diğer modüllerin güvenli kayıtlarını kilitlemez; okunamayan yolun yazması ise bekletilir.
         const firebaseAlanOkumaDurumlari = new Map();
         let firebaseWriteBlocked = false;
+        // Mevcut firma kökünde kullanıcı düğümü yoksa yeni cihazın yerel varsayılan
+        // Admin hesabının genel senkronizasyonla buluta yazılmasını engeller.
+        let firebaseKullaniciYazmasiEngelli = false;
 
         // Başarısız Firebase dizi yazmaları cihazda kuyruk bilgisi olarak tutulur.
         // Veri zaten yerel depoda olduğundan burada ikinci bir büyük veri kopyası saklanmaz.
@@ -6956,6 +6991,10 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
         }
 
         function firebaseDizisiniGuvenliKaydet(yol, yerelDizi, etiket, alanAnahtari, degiskenAdi, yerelAnahtar) {
+            if (degiskenAdi === 'sistemKullanicilari' && firebaseKullaniciYazmasiEngelli) {
+                console.warn('Kullanıcılar: Firebase firmasında mevcut kullanıcı düğümü bulunmadığı için varsayılan yerel kullanıcıların üzerine yazması engellendi.');
+                return Promise.resolve(false);
+            }
             if (firebaseAlanOkumaDurumlari.get(yol) === false) {
                 const bekleyen = { path: yol, label: etiket, field: alanAnahtari, variable: degiskenAdi, localKey: yerelAnahtar, root: kokDugumGetir(), period: String(aktifDonemId || ''), global: degiskenAdi === 'sistemKullanicilari' };
                 firebaseBekleyenKaydiEkle(bekleyen);
@@ -11678,7 +11717,9 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
                         sistemKullanicilari.push({ id: 'u-' + Date.now(), name, pass, role, permissions });
                     }
 
-                    // Kullanıcı ekleme/düzenleme anında çevrimdışı önbelleğe de yazılır.
+                    // Yetkili kullanıcı yönetimi işlemi, kullanıcı düğümünü açıkça
+                    // oluşturma/değiştirme niyetidir; otomatik varsayılan hesap değildir.
+                    firebaseKullaniciYazmasiEngelli = false;
                     kullaniciOnbelleginiSakla(sistemKullanicilari);
                     durumuKaydet();
                     modalKapat('modal-system-user');

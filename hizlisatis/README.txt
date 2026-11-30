@@ -100,3 +100,16 @@ RAPORLAR - ORTAK CİHAZ RAPORLAMA (v76)
 
 
 v81: Satışlar araması birleştirilmiş yerel + Firebase satış listesini tarar; Kasa araması işlem ID'si, tutar ve müşteri bilgisini de kapsar. Satışlar ve Kasa hareketleri en yeni işlem üstte olacak şekilde sıralanır.
+
+v89 - FIREBASE YÖNETİCİ HESABI KORUMASI
+--------------------------------------
+• Yeni cihazda Firebase kullanıcı düğümü bulunamadığında, firma kökünde başka
+  veriler varsa yerel varsayılan Admin/1234 hesabı Firebase'e otomatik gönderilmez.
+• Firebase kullanıcı listesi boşsa mevcut firma verilerinin üzerine yazılması
+  engellenir; kullanıcı bilgileri okunamıyorsa giriş güvenlik nedeniyle durdurulur.
+• Firebase'de mevcut kullanıcılar bulunduğunda bu liste esas alınır ve yerel
+  varsayılan kullanıcılarla birleştirilerek şifre değiştirilmez.
+• Kullanıcı listesiyle ilgili değişiklik dışında diğer uygulama modüllerinin
+  kaynak koduna müdahale edilmemiştir.
+• Bu paket için JavaScript sözdizimi kontrolü yapılmıştır. Canlı Firebase projesi
+  ve farklı cihazlarla gerçek bağlantı testi bu ortamda yapılamamıştır.
