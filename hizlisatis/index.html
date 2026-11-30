@@ -1886,8 +1886,9 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
 <p class="text-xs text-slate-400 mt-1">Tarih aralığına göre satışları, veresiye işlemlerini ve tahsilatları inceleyin.</p>
 </div>
 <div class="flex flex-wrap items-end gap-2">
-<label class="text-xs text-slate-400">Başlangıç <input class="theme-input block mt-1 bg-slate-950 text-xs p-2 rounded border border-slate-700" id="report-date-from" onchange="raporGenelSayfa=1;raporKullaniciSayfa=1;raporuGuncelle()" type="date"/></label>
-<label class="text-xs text-slate-400">Bitiş <input class="theme-input block mt-1 bg-slate-950 text-xs p-2 rounded border border-slate-700" id="report-date-to" onchange="raporGenelSayfa=1;raporKullaniciSayfa=1;raporuGuncelle()" type="date"/></label>
+<label class="text-xs text-slate-400">Satış kapsamı <select class="theme-input block mt-1 bg-slate-950 text-xs p-2 rounded border border-slate-700" id="report-device-scope" onchange="raporGenelSayfa=1;raporKullaniciSayfa=1;raporGunlukSayfa=1;raporUrunSayfa=1;raporKarSayfa=1;raporuGuncelle()"><option value="all">Tüm cihazlar</option><option value="current">Bu cihaz</option><option value="others">Diğer cihazlar</option><option value="unknown">Cihazı bilinmeyen eski kayıtlar</option></select></label>
+<label class="text-xs text-slate-400">Başlangıç <input class="theme-input block mt-1 bg-slate-950 text-xs p-2 rounded border border-slate-700" id="report-date-from" onchange="raporGenelSayfa=1;raporKullaniciSayfa=1;raporGunlukSayfa=1;raporUrunSayfa=1;raporKarSayfa=1;raporuGuncelle()" type="date"/></label>
+<label class="text-xs text-slate-400">Bitiş <input class="theme-input block mt-1 bg-slate-950 text-xs p-2 rounded border border-slate-700" id="report-date-to" onchange="raporGenelSayfa=1;raporKullaniciSayfa=1;raporGunlukSayfa=1;raporUrunSayfa=1;raporKarSayfa=1;raporuGuncelle()" type="date"/></label>
 <button class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs px-3 py-2 rounded font-semibold" onclick="raporuGuncelle()"><i class="fa-solid fa-filter mr-1"></i> Raporla</button>
 <button class="bg-blue-600 hover:bg-blue-500 text-white text-xs px-3 py-2 rounded font-semibold" onclick="raporuExcelAktar()"><i class="fa-solid fa-file-excel mr-1"></i> Excel</button>
 </div>
@@ -1899,8 +1900,13 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
 <div class="theme-card bg-slate-900 p-4 rounded-lg border border-slate-800"><div class="text-xs text-slate-400">Açık Veresiye Bakiyesi</div><div class="text-xl font-bold text-red-500 mt-1" id="report-debt">₺0,00</div></div>
 </div>
 <div class="theme-card bg-slate-900 rounded-lg border border-slate-800 overflow-hidden shadow-lg">
+<div class="p-3 border-b border-slate-800 font-bold text-sm"><i class="fa-solid fa-laptop text-blue-400 mr-1"></i> Cihaz Bazlı Satışlar <span class="text-xs font-normal text-slate-400">(Seçilen tarih aralığı)</span></div>
+<div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="theme-table-header bg-slate-800"><tr><th class="p-2.5">Cihaz</th><th class="p-2.5 text-right">İşlem</th><th class="p-2.5 text-right">Toplam Satış</th></tr></thead><tbody id="report-device-table"></tbody></table></div>
+<p class="px-3 pb-3 text-[11px] text-slate-400">Eski sürümlerde cihaz kimliği bulunmayan satışlar ayrıca gösterilir; geçmiş satışlara geriye dönük cihaz ataması yapılmaz.</p>
+</div>
+<div class="theme-card bg-slate-900 rounded-lg border border-slate-800 overflow-hidden shadow-lg">
 <div class="p-3 border-b border-slate-800 font-bold text-sm"><i class="fa-solid fa-calendar-day text-emerald-500 mr-1"></i> Günlük Satışlar</div>
-<div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="theme-table-header bg-slate-800"><tr><th class="p-2.5">Tarih</th><th class="p-2.5 text-right">İşlem</th><th class="p-2.5 text-right">Toplam</th><th class="p-2.5 text-right">Nakit</th><th class="p-2.5 text-right">Kredi Kartı</th><th class="p-2.5 text-right">Veresiye</th><th class="p-2.5 text-right">Diğer</th></tr></thead><tbody id="report-daily-table"></tbody></table></div>
+<div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="theme-table-header bg-slate-800"><tr><th class="p-2.5">Tarih</th><th class="p-2.5 text-right">İşlem</th><th class="p-2.5 text-right">Toplam</th><th class="p-2.5 text-right">Nakit</th><th class="p-2.5 text-right">Kredi Kartı</th><th class="p-2.5 text-right">Veresiye</th><th class="p-2.5 text-right">Diğer</th></tr></thead><tbody id="report-daily-table"></tbody></table></div><div id="report-daily-pagination" class="p-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2"></div>
 </div>
 <div class="theme-card bg-slate-900 rounded-lg border border-slate-800 overflow-hidden shadow-lg">
 <div class="p-3 border-b border-slate-800 font-bold text-sm"><i class="fa-solid fa-users text-blue-400 mr-1"></i> Kullanıcı Bazlı Ödeme Dağılımı</div>
@@ -1909,9 +1915,9 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
 
 <div class="theme-card bg-slate-900 rounded-lg border border-slate-800 overflow-hidden shadow-lg">
 <div class="p-3 border-b border-slate-800 font-bold text-sm"><i class="fa-solid fa-trophy text-amber-500 mr-1"></i> En Çok Satılan Ürünler</div>
-<div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="theme-table-header bg-slate-800"><tr><th class="p-2.5">Ürün</th><th class="p-2.5 text-right">Adet</th><th class="p-2.5 text-right">Satış Tutarı</th></tr></thead><tbody id="report-products-table"></tbody></table></div>
+<div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="theme-table-header bg-slate-800"><tr><th class="p-2.5">Ürün</th><th class="p-2.5 text-right">Adet</th><th class="p-2.5 text-right">Satış Tutarı</th></tr></thead><tbody id="report-products-table"></tbody></table></div><div id="report-products-pagination" class="p-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2"></div>
 </div>
-<div class="theme-card bg-slate-900 rounded-lg border border-slate-800 overflow-hidden shadow-lg"><div class="p-3 border-b border-slate-800 font-bold text-sm"><i class="fa-solid fa-sack-dollar text-emerald-500 mr-1"></i> En Çok Kâr Edilen Ürünler</div><div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="theme-table-header bg-slate-800"><tr><th class="p-2.5">Ürün</th><th class="p-2.5 text-right">Adet</th><th class="p-2.5 text-right">Toplam Kâr</th></tr></thead><tbody id="report-profit-products-table"></tbody></table></div></div>
+<div class="theme-card bg-slate-900 rounded-lg border border-slate-800 overflow-hidden shadow-lg"><div class="p-3 border-b border-slate-800 font-bold text-sm"><i class="fa-solid fa-sack-dollar text-emerald-500 mr-1"></i> En Çok Kâr Edilen Ürünler</div><div class="overflow-x-auto"><table class="w-full text-left text-xs"><thead class="theme-table-header bg-slate-800"><tr><th class="p-2.5">Ürün</th><th class="p-2.5 text-right">Adet</th><th class="p-2.5 text-right">Toplam Kâr</th></tr></thead><tbody id="report-profit-products-table"></tbody></table></div><div id="report-profit-products-pagination" class="p-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2"></div></div>
 <div class="theme-card bg-slate-900 rounded-lg border border-slate-800 overflow-hidden shadow-lg">
 <div class="p-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2"><div class="font-bold text-sm"><i class="fa-solid fa-users text-blue-400 mr-1"></i> Kullanıcı Bazlı Tam Satış Dökümü</div><label class="text-xs text-slate-400">Kullanıcı <select class="theme-input bg-slate-950 border border-slate-700 rounded p-2 ml-1" id="report-user-filter" onchange="raporKullaniciSayfa=1;raporuGuncelle()"><option value="">Tüm kullanıcılar</option></select></label></div>
 <div class="overflow-x-auto"><table class="w-full text-left text-xs min-w-[700px]"><thead class="theme-table-header bg-slate-800"><tr><th class="p-2.5">Tarih</th><th class="p-2.5">İşlem ID</th><th class="p-2.5">Kullanıcı</th><th class="p-2.5">Ürünler / Adet</th><th class="p-2.5">Ödeme</th><th class="p-2.5 text-right">Tutar</th></tr></thead><tbody id="report-user-sales-table"></tbody></table></div><div id="report-user-sales-pagination" class="p-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2"></div>
@@ -2929,6 +2935,24 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
         let urunler = yerelKayitOku('pos_products_v4', varsayilanUrunler);
 
         let musteriler = yerelKayitOku('pos_customers_v4', varsayilanMusteriler);
+        // Raporlama için bu tarayıcı/kurulumun sabit cihaz kimliği.
+        // Firebase'e gönderilen her yeni satış bu kimlikle işaretlenir.
+        function posCihazKimliginiGetir() {
+            const key = 'pos_device_identity_v1';
+            try {
+                let info = JSON.parse(localStorage.getItem(key) || 'null');
+                if (info && info.id && info.name) return info;
+                const id = (window.crypto && typeof window.crypto.randomUUID === 'function')
+                    ? window.crypto.randomUUID() : `DEV-${Date.now()}-${Math.random().toString(36).slice(2,10)}`;
+                info = { id, name: `Cihaz-${String(id).replace(/[^a-z0-9]/gi,'').slice(-4).toUpperCase()}` };
+                localStorage.setItem(key, JSON.stringify(info));
+                return info;
+            } catch (_) {
+                return { id: 'session-' + String(Date.now()), name: 'Bu Oturum' };
+            }
+        }
+        const POS_CIHAZ_BILGISI = posCihazKimliginiGetir();
+
         let satisGecmisi = yerelKayitOku('pos_sales_v4', []);
         let kasaHareketleri = yerelKayitOku('pos_cash_movements_v4', []);
         let kasaHesaplari = yerelKayitOku('pos_cash_accounts_v1', []);
@@ -9544,6 +9568,8 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
             const sale = {
                 id: 'S-' + saleOperationId,
                 operationId: saleOperationId,
+                deviceId: POS_CIHAZ_BILGISI.id,
+                deviceName: POS_CIHAZ_BILGISI.name,
                 trackingToken: '',
                 date: new Date().toLocaleString('tr-TR'),
                 kasiyer: aktifKullaniciAdi,
@@ -12178,18 +12204,21 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
         // Rapor tabloları: uzun listeleri 50 kayıtlık sayfalara böler.
         let raporGenelSayfa = 1;
         let raporKullaniciSayfa = 1;
+        let raporGunlukSayfa = 1;
+        let raporUrunSayfa = 1;
+        let raporKarSayfa = 1;
         let raporSayfaBoyutu = 50;
         function raporSayfalamaKontrolleriniCiz(containerId, total, currentPage, pageType) {
             const el = document.getElementById(containerId); if (!el) return;
             const pages = Math.max(1, Math.ceil(total / raporSayfaBoyutu));
             const start = total ? (currentPage - 1) * raporSayfaBoyutu + 1 : 0;
             const end = Math.min(total, currentPage * raporSayfaBoyutu);
-            const setter = pageType === 'user' ? 'raporKullaniciSayfa' : 'raporGenelSayfa';
+            const setter = ({user:'raporKullaniciSayfa',daily:'raporGunlukSayfa',products:'raporUrunSayfa',profit:'raporKarSayfa'})[pageType] || 'raporGenelSayfa';
             const opts = [25,50,100,200].map(n => `<option value="${n}" ${n===raporSayfaBoyutu?'selected':''}>${n}</option>`).join('');
             let nums = '';
             const visible = new Set([1,pages,currentPage-1,currentPage,currentPage+1]);
             [...visible].filter(n=>n>=1&&n<=pages).sort((a,b)=>a-b).forEach((n,i,arr)=>{ if(i&&n-arr[i-1]>1) nums += '<span class="px-1 text-slate-500">…</span>'; nums += `<button type="button" onclick="${setter}=${n};raporuGuncelle()" class="px-2.5 py-1.5 rounded ${n===currentPage?'bg-emerald-600 text-white':'bg-slate-800 hover:bg-slate-700'}">${n}</button>`; });
-            el.innerHTML = `<div class="text-xs text-slate-400">${start}-${end} / ${total} kayıt</div><div class="flex items-center gap-1 flex-wrap"><label class="text-xs text-slate-400 mr-2">Sayfa başına <select class="theme-input bg-slate-950 border border-slate-700 rounded p-1.5" onchange="raporSayfaBoyutu=Number(this.value)||50;raporGenelSayfa=1;raporKullaniciSayfa=1;raporuGuncelle()">${opts}</select></label><button type="button" ${currentPage<=1?'disabled':''} onclick="${setter}=Math.max(1,${setter}-1);raporuGuncelle()" class="px-2.5 py-1.5 rounded bg-slate-800 disabled:opacity-40">Önceki</button>${nums}<button type="button" ${currentPage>=pages?'disabled':''} onclick="${setter}=Math.min(${pages},${setter}+1);raporuGuncelle()" class="px-2.5 py-1.5 rounded bg-slate-800 disabled:opacity-40">Sonraki</button></div>`;
+            el.innerHTML = `<div class="text-xs text-slate-400">${start}-${end} / ${total} kayıt</div><div class="flex items-center gap-1 flex-wrap"><label class="text-xs text-slate-400 mr-2">Sayfa başına <select class="theme-input bg-slate-950 border border-slate-700 rounded p-1.5" onchange="raporSayfaBoyutu=Number(this.value)||50;raporGenelSayfa=1;raporKullaniciSayfa=1;raporGunlukSayfa=1;raporUrunSayfa=1;raporKarSayfa=1;raporuGuncelle()">${opts}</select></label><button type="button" ${currentPage<=1?'disabled':''} onclick="${setter}=Math.max(1,${setter}-1);raporuGuncelle()" class="px-2.5 py-1.5 rounded bg-slate-800 disabled:opacity-40">Önceki</button>${nums}<button type="button" ${currentPage>=pages?'disabled':''} onclick="${setter}=Math.min(${pages},${setter}+1);raporuGuncelle()" class="px-2.5 py-1.5 rounded bg-slate-800 disabled:opacity-40">Sonraki</button></div>`;
         }
 
         function raporTarihiniNormalizeEt(value) {
@@ -12203,13 +12232,21 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
             if (!Number.isNaN(d.getTime())) return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
             return '';
         }
-        function raporVerileriniGetir() {
+        function raporTarihAraligiVerileriniGetir() {
             const fromEl = document.getElementById('report-date-from'), toEl = document.getElementById('report-date-to');
             const today = new Date(); const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
             if (fromEl && !fromEl.value) fromEl.value = todayStr;
             if (toEl && !toEl.value) toEl.value = todayStr;
             const from = fromEl?.value || '0000-00-00', to = toEl?.value || '9999-99-99';
-            return (satisGecmisi || []).filter(s => !satisDurumuIptalMi(s)).filter(s => { const d = raporTarihiniNormalizeEt(s.date || s.timestamp || s.createdAt); return d && d >= from && d <= to; }).sort((a,b) => raporTarihiniNormalizeEt(b.date).localeCompare(raporTarihiniNormalizeEt(a.date)));
+            return (satisGecmisi || []).filter(s => !satisDurumuIptalMi(s)).filter(s => { const d = raporTarihiniNormalizeEt(s.date || s.timestamp || s.createdAt); return d && d >= from && d <= to; }).sort((a,b) => raporTarihiniNormalizeEt(b.date || b.timestamp || b.createdAt).localeCompare(raporTarihiniNormalizeEt(a.date || a.timestamp || a.createdAt)));
+        }
+        function raporVerileriniGetir() {
+            const allRows = raporTarihAraligiVerileriniGetir();
+            const scope = document.getElementById('report-device-scope')?.value || 'all';
+            if (scope === 'current') return allRows.filter(s => String(s.deviceId || '') === POS_CIHAZ_BILGISI.id);
+            if (scope === 'others') return allRows.filter(s => s.deviceId && String(s.deviceId) !== POS_CIHAZ_BILGISI.id);
+            if (scope === 'unknown') return allRows.filter(s => !s.deviceId);
+            return allRows;
         }
         function raporuGuncelle() {
             const rows = raporVerileriniGetir();
@@ -12233,6 +12270,22 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
             if (tbody) tbody.innerHTML = rows.length ? generalPageRows.map(s => `<tr><td class="p-3 font-mono">${htmlGuvenli(s.id || '')}</td><td class="p-3">${htmlGuvenli(s.date || '')}</td><td class="p-3">${htmlGuvenli(s.kasiyer || 'Admin')}</td><td class="p-3">${htmlGuvenli(s.type || '')}</td><td class="p-3 text-right font-semibold">${money(s.total)}</td></tr>`).join('') : '<tr><td colspan="5" class="p-5 text-center opacity-70">Seçilen tarih aralığında işlem bulunamadı.</td></tr>';
             raporSayfalamaKontrolleriniCiz('report-pagination', rows.length, raporGenelSayfa, 'general');
 
+            // Cihaz özeti, seçili tarih aralığındaki tüm cihazları gösterir.
+            const deviceRows = raporTarihAraligiVerileriniGetir();
+            const deviceTotals = new Map();
+            deviceRows.forEach(s => {
+                const key = s.deviceId ? String(s.deviceId) : '__unknown__';
+                const label = s.deviceName || (key === '__unknown__' ? 'Eski kayıt / cihaz bilinmiyor' : 'Diğer cihaz');
+                if (!deviceTotals.has(key)) deviceTotals.set(key, { label, count: 0, total: 0 });
+                const item = deviceTotals.get(key); item.count++; item.total += Number(s.total || 0);
+            });
+            const deviceBody = document.getElementById('report-device-table');
+            if (deviceBody) {
+                const current = deviceTotals.get(POS_CIHAZ_BILGISI.id);
+                if (current) current.label = POS_CIHAZ_BILGISI.name + ' (Bu cihaz)';
+                deviceBody.innerHTML = deviceTotals.size ? [...deviceTotals.values()].sort((a,b)=>b.total-a.total).map(d => `<tr class="border-t border-slate-800"><td class="p-2.5">${htmlGuvenli(d.label)}</td><td class="p-2.5 text-right">${d.count}</td><td class="p-2.5 text-right font-semibold">${money(d.total)}</td></tr>`).join('') : '<tr><td colspan="3" class="p-3 text-center text-slate-400">Seçilen tarih aralığında satış yok.</td></tr>';
+            }
+
             // Günlük satış toplamları
             const daily = {};
             const cashierDaily = {};
@@ -12253,7 +12306,10 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
             });
             const dailyBody = document.getElementById('report-daily-table');
             const dailyKeys = Object.keys(daily).sort((a,b) => b.localeCompare(a));
-            if (dailyBody) dailyBody.innerHTML = dailyKeys.length ? dailyKeys.map(day => `<tr class="border-t border-slate-800"><td class="p-2.5">${day}</td><td class="p-2.5 text-right">${daily[day].count}</td><td class="p-2.5 text-right font-semibold">${money(daily[day].total)}</td><td class="p-2.5 text-right text-amber-400">${money(daily[day].cash)}</td><td class="p-2.5 text-right">${money(daily[day].card)}</td><td class="p-2.5 text-right text-amber-400">${money(daily[day].credit)}</td><td class="p-2.5 text-right">${money(daily[day].other)}</td></tr>`).join('') : '<tr><td colspan="7" class="p-4 text-center opacity-70">Veri yok.</td></tr>';
+            const dailyStart = (raporGunlukSayfa - 1) * raporSayfaBoyutu;
+            const dailyPageKeys = dailyKeys.slice(dailyStart, dailyStart + raporSayfaBoyutu);
+            if (dailyBody) dailyBody.innerHTML = dailyKeys.length ? dailyPageKeys.map(day => `<tr class="border-t border-slate-800"><td class="p-2.5">${day}</td><td class="p-2.5 text-right">${daily[day].count}</td><td class="p-2.5 text-right font-semibold">${money(daily[day].total)}</td><td class="p-2.5 text-right text-amber-400">${money(daily[day].cash)}</td><td class="p-2.5 text-right">${money(daily[day].card)}</td><td class="p-2.5 text-right text-amber-400">${money(daily[day].credit)}</td><td class="p-2.5 text-right">${money(daily[day].other)}</td></tr>`).join('') : '<tr><td colspan="7" class="p-4 text-center opacity-70">Veri yok.</td></tr>';
+            raporSayfalamaKontrolleriniCiz('report-daily-pagination', dailyKeys.length, raporGunlukSayfa, 'daily');
 
             const cashierBody=document.getElementById('report-cashier-payments-table');
             const cashierRows=Object.values(cashierDaily).sort((a,b)=>a.cashier.localeCompare(b.cashier,'tr'));
@@ -12286,12 +12342,18 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
                 });
             });
             const allProducts = Object.values(products);
-            const productRows = allProducts.slice().sort((a,b) => b.qty - a.qty).slice(0,20);
+            const productRows = allProducts.slice().sort((a,b) => b.qty - a.qty);
+            const productStart = (raporUrunSayfa - 1) * raporSayfaBoyutu;
+            const productPageRows = productRows.slice(productStart, productStart + raporSayfaBoyutu);
             const profitBody = document.getElementById('report-profit-products-table');
-            const profitRows = allProducts.slice().sort((a,b) => b.profit - a.profit).slice(0,20);
-            if (profitBody) profitBody.innerHTML = profitRows.length ? profitRows.map(v => `<tr class="border-t border-slate-800"><td class="p-2.5">${htmlGuvenli(v.name)}</td><td class="p-2.5 text-right font-semibold">${v.qty}</td><td class="p-2.5 text-right text-emerald-400">${money(v.profit)}</td></tr>`).join('') : '<tr><td colspan="3" class="p-4 text-center opacity-70">Ürün kârı verisi bulunamadı.</td></tr>';
+            const profitRows = allProducts.slice().sort((a,b) => b.profit - a.profit);
+            const profitStart = (raporKarSayfa - 1) * raporSayfaBoyutu;
+            const profitPageRows = profitRows.slice(profitStart, profitStart + raporSayfaBoyutu);
+            if (profitBody) profitBody.innerHTML = profitRows.length ? profitPageRows.map(v => `<tr class="border-t border-slate-800"><td class="p-2.5">${htmlGuvenli(v.name)}</td><td class="p-2.5 text-right font-semibold">${v.qty}</td><td class="p-2.5 text-right text-emerald-400">${money(v.profit)}</td></tr>`).join('') : '<tr><td colspan="3" class="p-4 text-center opacity-70">Ürün kârı verisi bulunamadı.</td></tr>';
+            raporSayfalamaKontrolleriniCiz('report-profit-products-pagination', profitRows.length, raporKarSayfa, 'profit');
             const productsBody = document.getElementById('report-products-table');
-            if (productsBody) productsBody.innerHTML = productRows.length ? productRows.map(v => `<tr class="border-t border-slate-800"><td class="p-2.5">${htmlGuvenli(v.name)}</td><td class="p-2.5 text-right font-semibold">${v.qty}</td><td class="p-2.5 text-right">${money(v.total)}</td></tr>`).join('') : '<tr><td colspan="3" class="p-4 text-center opacity-70">Ürün satışı bulunamadı.</td></tr>';
+            if (productsBody) productsBody.innerHTML = productRows.length ? productPageRows.map(v => `<tr class="border-t border-slate-800"><td class="p-2.5">${htmlGuvenli(v.name)}</td><td class="p-2.5 text-right font-semibold">${v.qty}</td><td class="p-2.5 text-right">${money(v.total)}</td></tr>`).join('') : '<tr><td colspan="3" class="p-4 text-center opacity-70">Ürün satışı bulunamadı.</td></tr>';
+            raporSayfalamaKontrolleriniCiz('report-products-pagination', productRows.length, raporUrunSayfa, 'products');
 
             // Kullanıcı seçimi ve kullanıcının tam satış satırları
             const userSelect = document.getElementById('report-user-filter');
@@ -13804,54 +13866,37 @@ body#app-body[data-theme-mode="light"] #products-grid .sales-product-card.sales-
 })();
 </script>
 
-<style id="mobile-app-nav-relocation-style">
+<style id="mobile-app-nav-all-sections-fix">
+/* Mobilde ana menü başlığın altında, uygulama başlığının içinde kalır.
+   Böylece section-sales dışına taşınmaz ve diğer bölümlerde kaybolmaz. */
 @media (max-width: 767px) {
-  #app-nav.mobile-nav-under-header {
-    position: sticky !important;
-    top: 0 !important;
+  #app-header {
+    height: auto !important;
+    min-height: 56px !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    row-gap: 6px !important;
+    padding-top: 7px !important;
+    padding-bottom: 7px !important;
+    position: relative !important;
     z-index: 40 !important;
+  }
+  #app-header > div:first-child { order: 1 !important; min-width: 0 !important; }
+  #app-header > div:last-child { order: 2 !important; margin-left: auto !important; }
+  #app-header > #app-nav {
+    order: 3 !important;
     display: flex !important;
+    flex: 0 0 100% !important;
     width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;
-    flex: 0 0 auto !important;
     overflow-x: auto !important;
     overflow-y: hidden !important;
-    border-radius: 0 0 8px 8px !important;
-    margin: 0 !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
   }
-  #app-nav.mobile-nav-under-header > button { flex:0 0 auto !important; white-space:nowrap !important; }
+  #app-header > #app-nav > button { flex: 0 0 auto !important; white-space: nowrap !important; }
 }
-@media (min-width: 768px) { #app-nav.mobile-nav-under-header { position:static !important; } }
 </style>
-<script id="mobile-app-nav-relocation">
-(function () {
-  function initMobileNavRelocation() {
-    var nav = document.getElementById('app-nav');
-    var header = document.getElementById('app-header');
-    if (!nav || !header || nav.dataset.mobileRelocationReady === '1') return;
-    var marker = document.createComment('app-nav-original-position');
-    nav.parentNode.insertBefore(marker, nav);
-    nav.dataset.mobileRelocationReady = '1';
-    function placeNav() {
-      if (window.matchMedia('(max-width: 767px)').matches) {
-        if (nav.parentNode !== header.parentNode || header.nextElementSibling !== nav) {
-          header.insertAdjacentElement('afterend', nav);
-        }
-        nav.classList.add('mobile-nav-under-header');
-      } else {
-        nav.classList.remove('mobile-nav-under-header');
-        if (marker.parentNode && nav.previousSibling !== marker) {
-          marker.parentNode.insertBefore(nav, marker.nextSibling);
-        }
-      }
-    }
-    placeNav();
-    window.addEventListener('resize', placeNav, { passive: true });
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initMobileNavRelocation, { once: true });
-  else initMobileNavRelocation();
-})();
-</script>
 </body>
 </html>
