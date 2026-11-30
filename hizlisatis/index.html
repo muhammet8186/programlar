@@ -7882,7 +7882,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 kitchenStatus: a.kitchenStatus || 'new', kitchenCategoryDelivered: a.kitchenCategoryDelivered || {}, kitchenCreatedAt: a.kitchenCreatedAt || a.updatedAt || a.createdAt || 0,
                 total: adisyonToplam(a), kasiyer: a.kasiyer || ''
             }));
-            const customerKitchenOrders = (Array.isArray(customerOrderRecords) ? customerOrderRecords : []).filter(o => o && !['served','cancelled'].includes(o.status) && Array.isArray(o.items) && o.items.length).map(o => ({
+            const customerKitchenOrders = (Array.isArray(customerOrderRecords) ? customerOrderRecords : []).filter(o => o && o.status !== 'cancelled' && Array.isArray(o.items) && o.items.length).map(o => ({
                 id: String(o.id), date: new Date(o.createdAt || Date.now()).toLocaleString('tr-TR'), masa: 'Masa ' + String(o.table || ''), garson: o.assignedWaiter || '',
                 customerName: 'QR müşteri siparişi', items: o.items, kitchenNote: o.note || '', total: Number(o.total) || 0,
                 kitchenStatus: ({accepted:'new',preparing:'preparing',ready:'ready',served:'completed',cancelled:'completed'})[o.status] || 'new', kitchenCategoryDelivered: o.kitchenCategoryDelivered || {},
@@ -8077,16 +8077,21 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 const reopenedOrderStatus = itemStatuses.length && itemStatuses.every(value => value === 'ready')
                     ? 'ready'
                     : itemStatuses.some(value => value === 'preparing' || value === 'ready') ? 'preparing' : 'accepted';
+                const wasServed = previousOrderStatus === 'served';
                 const nextDelivered = { ...previousDelivered };
                 delete nextDelivered[reopenedCategory];
-                order.status = reopenedOrderStatus;
+                // Teslim edilmiş sipariş geçmiş/Tüm Siparişler görünümünde kalır.
+                // Ürün yeniden hazırlanırken genel served durumu korunur; ürünler hazır olunca
+                // kategori teslim bayrağı temiz olduğu için Teslim Edildi butonu tekrar görünür.
+                const persistedOrderStatus = wasServed ? 'served' : reopenedOrderStatus;
+                order.status = persistedOrderStatus;
                 order.kitchenCategoryDelivered = nextDelivered;
                 try {
                     const saved = await musteriSiparisKaydiniYaz(id, {
                         items,
-                        status: reopenedOrderStatus,
+                        status: persistedOrderStatus,
                         kitchenCategoryDelivered: nextDelivered,
-                        servedAt: null
+                        ...(wasServed ? {} : { servedAt: null })
                     });
                     if (!saved) throw new Error('Müşteri siparişi Firebase’e kaydedilemedi.');
                 } catch (error) {
