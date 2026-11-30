@@ -8061,9 +8061,17 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 order.items[itemIndex].kitchenItemStatus = status;
                 order.items[itemIndex].kitchenItemUpdatedAt = stamp;
                 items = order.items;
+                // QR siparişinde ürün durumunu Firebase'e yazarken siparişin genel
+                // durumunu da hesapla. Müşteri İzleme ve müşteri telefonu bu alanı izler.
+                const itemStatuses = items.map(item => item.kitchenItemStatus || 'new');
+                const allItemsReady = itemStatuses.length > 0 && itemStatuses.every(value => value === 'ready' || value === 'completed');
+                const anyItemInProgress = itemStatuses.some(value => value === 'preparing' || value === 'ready' || value === 'completed');
+                const nextOrderStatus = allItemsReady ? 'ready' : (anyItemInProgress ? 'preparing' : (order.assignedWaiter ? 'accepted' : 'new'));
                 try {
-                    const saved = await musteriSiparisKaydiniYaz(id, { items });
+                    const saved = await musteriSiparisKaydiniYaz(id, { items, status: nextOrderStatus, ...(nextOrderStatus === 'ready' ? { readyAt: stamp } : {}) });
                     if (!saved) throw new Error('Müşteri siparişi Firebase’e kaydedilemedi.');
+                    order.status = nextOrderStatus;
+                    if (nextOrderStatus === 'ready') order.readyAt = stamp;
                 } catch (error) {
                     onayModaliniGoster('Ürün durumu kaydedilemedi', error.message || 'Firebase bağlantısını kontrol edin.', null, true);
                     mutfakEkraniniGuncelle(); return;
@@ -8079,6 +8087,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
             mutfakEkraniniGuncelle();
             garsonEkraniniGuncelle();
             if (typeof adisyonlariGoster === 'function') adisyonlariGoster();
+            if (typeof musteriSiparisleriniGoster === 'function') musteriSiparisleriniGoster();
             islemBildirimiGoster('Ürün durumu güncellendi: ' + mutfakDurumMetni(status));
         }
 
