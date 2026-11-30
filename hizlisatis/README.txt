@@ -97,3 +97,6 @@ RAPORLAR - ORTAK CİHAZ RAPORLAMA (v76)
 - Eski satışlarda cihaz kimliği bulunmuyorsa bunlar toplam rapora dahil edilir ve ayrıca 'Eski kayıt / cihaz bilinmiyor' altında gösterilir. Geçmişe dönük cihaz tahmini yapılmaz.
 - Ortak toplamın diğer cihazları kapsaması için satışların aynı Firebase projesi, firma kök yolu ve aktif dönem altında bulunması ve Firebase senkronizasyonunun tamamlanmış olması gerekir. Çevrimdışı/bekleyen kayıtlar diğer cihazlarda görünmeyebilir.
 - Cihaz kimliği bu tarayıcı profiline özeldir; tarayıcı verileri temizlenirse veya farklı tarayıcı/profil kullanılırsa yeni cihaz kimliği oluşabilir.
+
+
+v81: Satışlar araması birleştirilmiş yerel + Firebase satış listesini tarar; Kasa araması işlem ID'si, tutar ve müşteri bilgisini de kapsar. Satışlar ve Kasa hareketleri en yeni işlem üstte olacak şekilde sıralanır.

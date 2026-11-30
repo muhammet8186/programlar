@@ -11058,8 +11058,18 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
                 m = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
                 return m ? `${m[1]}-${m[2]}-${m[3]}` : '';
             };
+            const hareketZamani = movement => {
+                const explicit = Number(movement && (movement.timestamp || movement.createdAtTimestamp || movement.updatedAtTimestamp));
+                if (Number.isFinite(explicit) && explicit > 0) return explicit;
+                const raw = String(movement && (movement.date || movement.createdAt || movement.tarih) || '').trim();
+                const tr = raw.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+                if (tr) return new Date(Number(tr[3]), Number(tr[2])-1, Number(tr[1]), Number(tr[4]||0), Number(tr[5]||0), Number(tr[6]||0)).getTime();
+                const parsed = Date.parse(raw);
+                return Number.isFinite(parsed) ? parsed : 0;
+            };
             const indexedMovements = kasaHareketleri.map((m, index) => ({ m, index })).filter(({m}) => aktifKasaAltBolumu === 'manual' ? ((m.movementKind === 'manual' || m.movementKind === 'manual-settlement' || m.movementKind === 'sales-transfer-in') && String(m.cashAccountId || ANA_NAKIT_KASA_ID) === String(seciliManuelKasaId)) : m.movementKind !== 'manual' && m.movementKind !== 'manual-settlement' && m.movementKind !== 'sales-transfer-in').filter(({m}) => {
-                const haystack = [m.date, m.type, m.note, m.user, m.saleId].map(v => String(v || '')).join(' ').toLocaleLowerCase('tr-TR');
+                const amountText = Number(m.amount || 0).toLocaleString('tr-TR');
+                const haystack = [m.id, m.date, m.type, m.note, m.user, m.saleId, m.customerName, m.amount, amountText].map(v => String(v ?? '')).join(' ').toLocaleLowerCase('tr-TR');
                 const matchesText = !filterQuery || haystack.includes(filterQuery);
                 const typeText = String(m.type || '').toLocaleLowerCase('tr-TR');
                 const matchesType = !filterType || (filterType === 'Nakit' ? /satış \(nakit\)/i.test(typeText) : filterType === 'Kredi Kartı' ? /kredi kartı/i.test(typeText) : filterType === 'Veresiye' ? /veresiye|tahsilat/i.test(typeText) : filterType === 'Alışveriş Kartı' ? /alışveriş kartı/i.test(typeText) : typeText.includes(filterType.toLocaleLowerCase('tr-TR')));
@@ -11067,7 +11077,7 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
                 const matchesFrom = !dateFrom || (movementDate && movementDate >= dateFrom);
                 const matchesTo = !dateTo || (movementDate && movementDate <= dateTo);
                 return matchesText && matchesType && matchesFrom && matchesTo;
-            });
+            }).sort((a, b) => hareketZamani(b.m) - hareketZamani(a.m) || b.index - a.index);
             if (aktifKasaAltBolumu === 'sales') {
                 const rangeTotalEl = document.getElementById('sales-cash-range-total');
                 const rangeCaptionEl = document.getElementById('sales-cash-range-caption');
@@ -12466,47 +12476,31 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
             const tema = sistemAyarlari.tema || 'dark';
             const isLight = sistemAyarlari.temaModu === 'light' || (sistemAyarlari.temaModu !== 'dark' && ['light', 'arctic', 'sand', 'mint'].includes(tema));
 
-            // Varsayılan görünümde sayfa ve arama sonuçlarını doğrudan IndexedDB satış
-            // indeksinden al. Durum filtresi mevcut iş kuralını korumak için bellekten çalışır.
-            let filteredTotal = 0;
-            let pageRows = [];
-            let startIndex = 0;
-            let indexedPageUsed = false;
-            if (selectedStatus === 'all' && window.hizliSatisDB?.getSalesPageByPeriod && aktifDonemId) {
-                try {
-                    const pageResult = await window.hizliSatisDB.getSalesPageByPeriod(
-                        aktifDonemId,
-                        (satisGecmisiSayfasi - 1) * SATIS_GECMISI_SAYFA_BOYUTU,
-                        SATIS_GECMISI_SAYFA_BOYUTU,
-                        { cashier: selectedCashier, query }
-                    );
-                    if (renderToken !== satisGecmisiCizimTokeni) return;
-                    filteredTotal = Number(pageResult?.total) || 0;
-                    pageRows = Array.isArray(pageResult?.rows) ? pageResult.rows : [];
-                    // Eski/eksik dönem etiketi taşıyan kayıtlar varsa boş indeks sonucu
-                    // kullanıcıya veri kaybı gibi görünmesin; mevcut bellek filtresine dön.
-                    const hasUnindexedActivePeriodSales = !query && !selectedCashier &&
-                        filteredTotal === 0 && Array.isArray(satisGecmisi) && satisGecmisi.length > 0;
-                    indexedPageUsed = !hasUnindexedActivePeriodSales;
-                } catch (indexError) {
-                    console.warn('Satış geçmişi IndexedDB sayfalaması başarısız; bellek yöntemine dönülüyor:', indexError);
-                }
-            }
-            if (!indexedPageUsed) {
-                const filtered = (satisGecmisi || []).filter(s => {
-                    const idMatch = String(s.id).toLowerCase().includes(query);
-                    const typeMatch = String(s.type).toLowerCase().includes(query);
-                    const cashierName = String(s.kasiyer || 'Admin');
-                    const kasiyerMatch = cashierName.toLowerCase().includes(query);
-                    const cashierFilterMatch = !selectedCashier || cashierName === selectedCashier;
-                    const cancelled = satisDurumuIptalMi(s);
-                    const statusMatch = selectedStatus === 'all' || (selectedStatus === 'cancelled' ? cancelled : !cancelled);
-                    return (idMatch || typeMatch || kasiyerMatch) && cashierFilterMatch && statusMatch;
-                });
-                filteredTotal = filtered.length;
-                startIndex = (satisGecmisiSayfasi - 1) * SATIS_GECMISI_SAYFA_BOYUTU;
-                pageRows = filtered.slice(startIndex, startIndex + SATIS_GECMISI_SAYFA_BOYUTU);
-            }
+            // Tek kaynak olarak ekranda birleştirilmiş satisGecmisi dizisini kullan.
+            // Böylece Firebase'den yüklenen ve yerelde bulunan satışlar aynı aramada taranır.
+            const satisZamani = sale => {
+                const explicit = Number(sale && (sale.timestamp || sale.createdAtTimestamp || sale.updatedAtTimestamp));
+                if (Number.isFinite(explicit) && explicit > 0) return explicit;
+                const raw = String(sale && (sale.date || sale.createdAt || sale.tarih) || '').trim();
+                const tr = raw.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+                if (tr) return new Date(Number(tr[3]), Number(tr[2])-1, Number(tr[1]), Number(tr[4]||0), Number(tr[5]||0), Number(tr[6]||0)).getTime();
+                const parsed = Date.parse(raw);
+                return Number.isFinite(parsed) ? parsed : 0;
+            };
+            const filtered = (Array.isArray(satisGecmisi) ? satisGecmisi : []).filter(s => {
+                const cashierName = String(s.kasiyer || 'Admin');
+                const itemsText = (Array.isArray(s.items) ? s.items : []).map(item => `${item?.product?.name || item?.productName || ''} ${item?.qty ?? ''}`).join(' ');
+                const haystack = [s.id, s.saleId, s.type, cashierName, s.customerName, s.customerPhone, s.note, itemsText].map(v => String(v ?? '')).join(' ').toLocaleLowerCase('tr-TR');
+                const idMatch = !query || haystack.includes(query);
+                const cashierFilterMatch = !selectedCashier || cashierName === selectedCashier;
+                const cancelled = satisDurumuIptalMi(s);
+                const statusMatch = selectedStatus === 'all' || (selectedStatus === 'cancelled' ? cancelled : !cancelled);
+                return idMatch && cashierFilterMatch && statusMatch;
+            }).sort((a, b) => satisZamani(b) - satisZamani(a) || String(b.id || '').localeCompare(String(a.id || ''), 'tr'));
+            filteredTotal = filtered.length;
+            let startIndex = (satisGecmisiSayfasi - 1) * SATIS_GECMISI_SAYFA_BOYUTU;
+            const pageRows = filtered.slice(startIndex, startIndex + SATIS_GECMISI_SAYFA_BOYUTU);
+            const indexedPageUsed = false;
             const totalPages = Math.max(1, Math.ceil(filteredTotal / SATIS_GECMISI_SAYFA_BOYUTU));
             if (satisGecmisiSayfasi > totalPages) {
                 satisGecmisiSayfasi = totalPages;
