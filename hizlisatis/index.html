@@ -10457,7 +10457,7 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
             const padding = Math.max(1, Math.min(4, Number(sistemAyarlari.fisYazdirmaPadding ?? 2)));
             const fontScale = Math.max(90, Math.min(120, Number(sistemAyarlari.fisYazdirmaYaziOlcegi || 100))) / 100;
             const lineHeight = Math.max(1.2, Math.min(1.8, Number(sistemAyarlari.fisYazdirmaSatirAraligi || 1.4)));
-            style.textContent = `@media print { @page { size: ${genislik}mm auto; margin: 0; } body.printing-receipt #receipt-print-area { width: ${contentWidth}mm !important; max-width: ${contentWidth}mm !important; padding: ${padding}mm !important; box-sizing: border-box !important; font-size: ${fontScale}em !important; line-height: ${lineHeight} !important; } body.printing-receipt #receipt-print-area .receipt-bulk-one { font-size: ${fontScale}em !important; line-height: ${lineHeight} !important; } body.printing-receipt #receipt-print-area .receipt-bulk-one p, body.printing-receipt #receipt-print-area .receipt-bulk-one div { line-height: ${lineHeight} !important; } }`;
+            style.textContent = `@media print { @page { size: ${genislik}mm auto; margin: 0; } body.printing-receipt #receipt-print-area { width: ${contentWidth}mm !important; max-width: ${contentWidth}mm !important; padding: ${padding}mm !important; box-sizing: border-box !important; font-size: ${fontScale}em !important; line-height: ${lineHeight} !important; } body.printing-receipt #receipt-print-area .receipt-bulk-one { width: ${contentWidth}mm !important; max-width: ${contentWidth}mm !important; padding: ${padding}mm !important; margin: 0 !important; box-sizing: border-box !important; font-size: ${fontScale}em !important; line-height: ${lineHeight} !important; overflow-wrap: anywhere !important; } body.printing-receipt #receipt-print-area .receipt-bulk-one p, body.printing-receipt #receipt-print-area .receipt-bulk-one div, body.printing-receipt #receipt-print-area .receipt-bulk-one span { line-height: ${lineHeight} !important; } body.printing-receipt #receipt-print-area img { max-width: 100%; } }`;
             return genislik;
         }
 
@@ -10482,6 +10482,7 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
 
         function fisYazdirmaOnizlemesiniAc() {
             if (!cihazFisYazdirmaAktifMi()) return;
+            fisYazdirmaGorunumAyarlariniUygula();
             const modal = document.getElementById('modal-receipt');
             if (!modal || modal.classList.contains('hidden')) {
                 islemBildirimiGoster('Önizleme için önce bir satış fişi açın.');
@@ -10494,6 +10495,7 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
 
         function pdfFisKaydet() {
             if (!cihazFisYazdirmaAktifMi()) return;
+            fisYazdirmaGorunumAyarlariniUygula();
             // Tarayıcı yazdırma penceresinde hedef olarak “PDF olarak kaydet” seçilir.
             fisKagitGenisliginiUygula();
             window.print();
@@ -10501,6 +10503,7 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
 
         function yazdirmaTetikle() {
             if (!cihazFisYazdirmaAktifMi()) return;
+            fisYazdirmaGorunumAyarlariniUygula();
             // Yazdırma görünümünü etkinleştir; baskı tamamlanınca fiş penceresini kapat.
             const modal = document.getElementById('modal-receipt');
             let tamamlandi = false;
