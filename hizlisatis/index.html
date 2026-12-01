@@ -8118,6 +8118,15 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 ad.items[itemIndex].kitchenItemStatus = status;
                 ad.items[itemIndex].kitchenItemUpdatedAt = stamp;
                 items = ad.items;
+                // Tüm Siparişler'den teslim edilmiş adisyon yeniden açılırsa,
+                // ilgili kategorinin teslim bayrağını kaldır; ürünler tekrar hazır
+                // olduğunda Teslim Edildi butonu yeniden görünsün.
+                if (status === 'new') {
+                    const reopenedCategory = mutfakUrunKategoriAdi(ad.items[itemIndex]);
+                    ad.kitchenCategoryDelivered = { ...(ad.kitchenCategoryDelivered || {}) };
+                    delete ad.kitchenCategoryDelivered[reopenedCategory];
+                    ad.kitchenStatus = 'preparing';
+                }
             } else if (id.startsWith('MUS-')) {
                 const order = (customerOrderRecords || []).find(o => String(o.id) === id);
                 if (!order || !Array.isArray(order.items) || !order.items[itemIndex]) return;
@@ -8168,6 +8177,15 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 sale.items[itemIndex].kitchenItemStatus = status;
                 sale.items[itemIndex].kitchenItemUpdatedAt = stamp;
                 items = sale.items;
+                // Tüm Siparişler'den teslim edilmiş satış yeniden açılırsa,
+                // ilgili kategorinin teslim bayrağını kaldır. Böylece ürünler
+                // yeniden hazır olduğunda Teslim Edildi butonu tekrar çıkar.
+                if (status === 'new') {
+                    const reopenedCategory = mutfakUrunKategoriAdi(sale.items[itemIndex]);
+                    sale.kitchenCategoryDelivered = { ...(sale.kitchenCategoryDelivered || {}) };
+                    delete sale.kitchenCategoryDelivered[reopenedCategory];
+                    sale.kitchenStatus = 'preparing';
+                }
                 // Satış takip QR'ı da ürünlerin mutfak durumuyla aynı anda güncellensin.
                 const itemStatuses = items.map(item => item.kitchenItemStatus === 'completed' ? 'ready' : (item.kitchenItemStatus || 'new'));
                 sale.kitchenStatus = itemStatuses.length && itemStatuses.every(value => value === 'ready')
