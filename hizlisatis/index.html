@@ -88,7 +88,7 @@ window.KOD_ICI_FIREBASE_AYARLARI = {
             paraUstuAktif: false,
             parcaliOdemeAktif: false,
             fisYazdirmaModu: 'toplu',
-            fisAlanlari: { sirket:true, fisNo:true, tarih:true, urunler:true, araToplam:true, iskonto:true, toplam:true, odeme:true, tesekkur:true },
+            fisAlanlari: { sirket:true, fisNo:true, tarih:true, urunler:true, araToplam:true, iskonto:true, kdv:true, toplam:true, odeme:true, tesekkur:true },
             tema: 'dark',
             satisYaziBoyutu: 14,
             firebaseAktif: true,
@@ -3174,7 +3174,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
         }
 
         if (!sistemAyarlari.fisAlanlari || typeof sistemAyarlari.fisAlanlari !== 'object') sistemAyarlari.fisAlanlari = {};
-        ['sirket','fisNo','tarih','urunler','araToplam','iskonto','toplam','odeme','tesekkur'].forEach(k => { if (typeof sistemAyarlari.fisAlanlari[k] !== 'boolean') sistemAyarlari.fisAlanlari[k] = true; });
+        ['sirket','fisNo','tarih','urunler','araToplam','iskonto','kdv','toplam','odeme','tesekkur'].forEach(k => { if (typeof sistemAyarlari.fisAlanlari[k] !== 'boolean') sistemAyarlari.fisAlanlari[k] = true; });
         const fisTasarimVarsayilanProfil = () => ({
             fontSize: 11, lineColor: '#111111', lineWidth: 1.5, lineStyle: 'dashed',
             headerBottom: false, productTop: true, productBottom: false,
@@ -3219,6 +3219,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
             { key:'urunler', label:'Ürün listesi', id:'receipt-field-urunler', checkbox:'receipt-show-items' },
             { key:'araToplam', label:'Ara toplam', id:'rec-row-subtotal', checkbox:'receipt-show-subtotal' },
             { key:'iskonto', label:'İskonto', id:'rec-row-discount', checkbox:'receipt-show-discount' },
+            { key:'kdv', label:'KDV bilgileri', id:'rec-row-vat', checkbox:'receipt-show-vat' },
             { key:'toplam', label:'Genel toplam', id:'rec-row-total', checkbox:'receipt-show-total' },
             { key:'odeme', label:'Ödeme türü', id:'rec-row-payment', checkbox:'receipt-show-payment' },
             { key:'ekBilgiler', label:'Ek bilgiler', id:'rec-custom-fields' },
@@ -4053,8 +4054,8 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 const varsayilanlar = {
                     sirketAdi: 'Hızlı Satış Programı', logoDataUrl: '', tema: 'dark', temaModu: 'dark', satisYaziBoyutu: 14,
                     otomatikYazdir: false, fisYazdirmaModu: 'toplu', fisKagitGenisligi: 80,
-                    fisAlanlari: { sirket:true, fisNo:true, tarih:true, urunler:true, araToplam:true, iskonto:true, toplam:true, odeme:true, tesekkur:true },
-                    fisTasarimlari: {}, fisAlanSirasi: ['sirket','fisNo','tarih','urunler','araToplam','iskonto','toplam','odeme','tesekkur'], fisEkBilgiler: [],
+                    fisAlanlari: { sirket:true, fisNo:true, tarih:true, urunler:true, araToplam:true, iskonto:true, kdv:true, toplam:true, odeme:true, tesekkur:true },
+                    fisTasarimlari: {}, fisAlanSirasi: ['sirket','fisNo','tarih','urunler','araToplam','iskonto','kdv','toplam','odeme','tesekkur'], fisEkBilgiler: [],
                     paraUstuAktif: false, parcaliOdemeAktif: false, satisTakipQrAktif: false,
                     mutfakAktif: false, garsonAktif: false, ozellikler: { adisyon:false, customerorders:false }, ozellikIlkKurulumV1Tamamlandi: true
                 };
@@ -6073,7 +6074,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
             const gruplar={
                 baslik:{keys:['sirket','fisNo','tarih'],node:baslik},
                 urun:{keys:['urunler'],node:urun},
-                toplam:{keys:['araToplam','iskonto','toplam','odeme'],node:toplamlar},
+                toplam:{keys:['araToplam','iskonto','kdv','toplam','odeme'],node:toplamlar},
                 ek:{keys:['ekBilgiler'],node:ek},
                 tesekkur:{keys:['tesekkur'],node:tesekkur}
             };
@@ -6087,7 +6088,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
             grupSirasi.forEach(k=>{const node=gruplar[k].node;if(node)alan.appendChild(node);});
             if(qr)alan.appendChild(qr);
             if(toplamlar){
-                const satirIdleri={araToplam:'rec-row-subtotal',iskonto:'rec-row-discount',toplam:'rec-row-total',odeme:'rec-row-payment'};
+                const satirIdleri={araToplam:'rec-row-subtotal',iskonto:'rec-row-discount',kdv:'rec-row-vat',toplam:'rec-row-total',odeme:'rec-row-payment'};
                 sira.filter(k=>satirIdleri[k]).forEach(k=>{
                     const row=document.getElementById(satirIdleri[k]);
                     if(row && row.parentElement===toplamlar)toplamlar.appendChild(row);
@@ -10067,6 +10068,7 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
                     </div>
                     <div style="font-size:11px;margin-top:8px;${alan.araToplam===false?'display:none':''}">Ara Toplam: <span style="float:right">${para(itemSubtotal)}</span></div>
                     <div style="font-size:${Number(fisTasarimProfiliGetir('coklu').discountFontSize)||10}px;text-align:${fisTasarimProfiliGetir('coklu').discountAlign||'left'};${alan.iskonto===false || (fisTasarimProfiliGetir('coklu').hideZeroDiscount===true && itemDiscount<=0)?'display:none':''}">${htmlGuvenli(fisTasarimProfiliGetir('coklu').discountLabel||'İskonto / İndirim')}: <span style="float:right">${para(itemDiscount)}</span></div>
+                    ${fisKdvSatirlariHTML({items:[item], discount:itemDiscount}, itemDiscount)}
                     <div style="clear:both;display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:${Number(fisTasarimProfiliGetir('coklu').totalFontSize)||20}px;${fisTasarimCizgiCss('coklu','totalTop')};margin-top:5px;padding-top:7px;gap:8px;${alan.toplam===false?'display:none':''}">
                         <span>GENEL TOPLAM:</span><span style="white-space:nowrap">${para(itemTotal)}</span>
                     </div>
@@ -10082,6 +10084,15 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
             area.innerHTML = html;
             const modal = document.getElementById('modal-receipt'); modal.classList.remove('hidden'); modal.classList.add('flex');
             topluFisYazdirmaBaslat(area, old);
+        }
+
+        function fisKdvSatirlariHTML(sale, discountOverride) {
+            const items = Array.isArray(sale?.items) ? sale.items : [];
+            const discount = discountOverride !== undefined ? discountOverride : Number(sale?.discount || 0);
+            const summary = sale?.vatSummary || (items.length ? satisKdvOzetiHesapla(items, discount) : null);
+            if (!summary || !Array.isArray(summary.rates) || !summary.rates.length) return '';
+            const para = n => Number(n || 0).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            return `<div style="font-size:10px;margin-top:4px;${sistemAyarlari.fisAlanlari?.kdv===false?'display:none':''}"><div style="display:flex;justify-content:space-between;gap:8px"><span>KDV hariç matrah</span><span>${para(summary.base)}</span></div>${summary.rates.map(r => `<div style="display:flex;justify-content:space-between;gap:8px"><span>KDV (%${Number(r.rate)})</span><span>${para(r.vat)}</span></div>`).join('')}</div>`;
         }
 
         function fisAyariniDegistir(alan, gorunsun) {
@@ -10145,6 +10156,7 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
                         urunler: `<div style="font-size:${fisTasarimProfiliGetir('toplu').fontSize}px;${fisTasarimCizgiCss('toplu','productTop')};${fisTasarimCizgiCss('toplu','productBottom')};padding-top:8px;padding-bottom:8px;${alan.urunler===false?'display:none':''}">${(s.items||[]).map(i=>`<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:2px 0"><span style="flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;word-break:normal">${htmlGuvenli(i.product?.name || 'Ürün')}</span><span style="white-space:nowrap;flex-shrink:0;text-align:right">x${Number(i.qty||0)} &nbsp; ${para((i.product?.price||0)*(i.qty||0))}</span></div>`).join('')}</div>`,
                         araToplam: `<div style="font-size:11px;margin-top:8px;${alan.araToplam===false?'display:none':''}">Ara Toplam: ${para(s.subtotal)}</div>`,
                         iskonto: `<div style="font-size:${Number(fisTasarimProfiliGetir('toplu').discountFontSize)||10}px;text-align:${fisTasarimProfiliGetir('toplu').discountAlign||'left'};${alan.iskonto===false || (fisTasarimProfiliGetir('toplu').hideZeroDiscount===true && Number(s.discount||0)<=0)?'display:none':''}">${htmlGuvenli(fisTasarimProfiliGetir('toplu').discountLabel||'İskonto / İndirim')}: ${para(s.discount)}</div>`,
+                        kdv: fisKdvSatirlariHTML(s),
                         toplam: `<div style="font-weight:bold;font-size:${Number(fisTasarimProfiliGetir('toplu').totalFontSize)||20}px;${fisTasarimCizgiCss('toplu','totalTop')};margin-top:5px;padding-top:5px;${alan.toplam===false?'display:none':''}">GENEL TOPLAM: ${para(s.total)}</div>`,
                         odeme: `<div style="font-size:10px;margin-top:5px;${alan.odeme===false?'display:none':''}">Ödeme Türü: ${htmlGuvenli(s.type || '')}</div>`,
                         ekBilgiler: (Array.isArray(sistemAyarlari.fisEkBilgiler) ? sistemAyarlari.fisEkBilgiler : []).map(b => `<div style="display:flex;justify-content:space-between;gap:8px;font-size:10px;margin-top:5px"><strong>${htmlGuvenli(b.baslik)}</strong><span style="text-align:right">${htmlGuvenli(b.icerik)}</span></div>`).join(''),
@@ -10173,7 +10185,7 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
             if (vatRow) {
                 if (vatSummary && Array.isArray(vatSummary.rates) && vatSummary.rates.length) {
                     vatRow.innerHTML = `<div class="flex justify-between"><span>KDV hariç matrah</span><span>${Number(vatSummary.base||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>` + vatSummary.rates.map(r => `<div class="flex justify-between"><span>KDV (%${Number(r.rate)})</span><span>${Number(r.vat||0).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2})}</span></div>`).join('');
-                    vatRow.style.display = '';
+                    vatRow.style.display = sistemAyarlari.fisAlanlari?.kdv === false ? 'none' : '';
                 } else { vatRow.innerHTML=''; vatRow.style.display='none'; }
             }
             document.getElementById('rec-total').innerText = `${sale.total.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -10215,7 +10227,7 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
             fisAlaniniUygula('rec-id', alan.fisNo !== false);
             fisAlaniniUygula('rec-date', alan.tarih !== false);
             fisAlaniniUygula('rec-items-list', alan.urunler !== false);
-            fisAlaniniUygula('rec-row-subtotal', alan.araToplam !== false); fisAlaniniUygula('rec-row-discount', alan.iskonto !== false);
+            fisAlaniniUygula('rec-row-subtotal', alan.araToplam !== false); fisAlaniniUygula('rec-row-discount', alan.iskonto !== false); fisAlaniniUygula('rec-row-vat', alan.kdv !== false);
             if(discountRow && normalTasarim.hideZeroDiscount===true && Number(sale.discount||0)<=0) discountRow.style.display='none';
             fisAlaniniUygula('rec-row-total', alan.toplam !== false); fisAlaniniUygula('rec-row-payment', alan.odeme !== false); fisAlaniniUygula('rec-thanks', alan.tesekkur !== false);
             const receiptLabels = document.querySelectorAll('#receipt-print-area .receipt-field-label'); receiptLabels.forEach(el => el.style.display = (alan[el.dataset.receiptField] === false) ? 'none' : '');
@@ -13842,13 +13854,13 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
   const board=document.getElementById('customer-tracking-board');if(board)board.classList.remove('hidden');
   const message=document.getElementById('tracking-board-message'),host=document.getElementById('tracking-board-list');
   let selected='active',orders=[],unsubscribe=null;
-  const statusText={new:'Sipariş alındı',preparing:'Hazırlanıyor',ready:'Hazır',completed:'Teslim edildi'};
+  const statusText={new:'Sipariş alındı',accepted:'Onaylandı',preparing:'Hazırlanıyor',ready:'Hazır',completed:'Teslim edildi'};
   const show=(value)=>{selected=value;document.getElementById('tracking-board-active').className='rounded px-3 py-2 text-xs font-bold '+(value==='active'?'bg-cyan-700 text-white':'bg-slate-800 text-slate-300');document.getElementById('tracking-board-delivered').className='rounded px-3 py-2 text-xs font-bold '+(value==='delivered'?'bg-cyan-700 text-white':'bg-slate-800 text-slate-300');render();};
   document.getElementById('tracking-board-active').onclick=()=>show('active');document.getElementById('tracking-board-delivered').onclick=()=>show('delivered');document.getElementById('tracking-board-search').addEventListener('input',render);
   const wait=()=>new Promise((resolve,reject)=>{let n=0;const t=setInterval(()=>{n++;if(window.customerOrderApi?.subscribeTrackingBoard){clearInterval(t);resolve(window.customerOrderApi);}else if(n>150){clearInterval(t);reject(new Error('Firebase bağlantısı kurulamadı.'));}},100)});
-  function render(){if(!host)return;const query=(document.getElementById('tracking-board-search')?.value||'').trim().toLocaleLowerCase('tr-TR');const selectedOrders=orders.filter(o=>(selected==='delivered'?o.status==='completed':o.status!=='completed')).filter(o=>!query||[o.orderNo,o.table,o.status].join(' ').toLocaleLowerCase('tr-TR').includes(query));const active=orders.filter(o=>o.status!=='completed').sort((a,b)=>a.createdAt-b.createdAt);if(!selectedOrders.length){host.innerHTML='<div class="rounded-xl border border-slate-700 bg-slate-900 p-8 text-center text-sm text-slate-400 sm:col-span-2">Bu listede sipariş bulunmuyor.</div>';return;}host.innerHTML=selectedOrders.map(o=>{const ahead=active.findIndex(x=>x.id===o.id);const aheadText=o.status==='completed'?'Teslim edildi':ahead<=0?'Önünüzde 0 sipariş var':('Önünüzde '+ahead+' sipariş var');const color=o.status==='new'?'text-amber-300 border-amber-500/40 bg-amber-500/10':o.status==='preparing'?'text-sky-300 border-sky-500/40 bg-sky-500/10':o.status==='ready'?'text-emerald-300 border-emerald-500/40 bg-emerald-500/10':'text-slate-300 border-slate-600 bg-slate-700';const itemsHtml=(Array.isArray(o.items)?o.items:[]).map(i=>'<div class=\"flex justify-between gap-2 border-b border-slate-800/50 py-1 text-xs\"><span>'+htmlEscape(i.name||i.product?.name||i.urunAdi||'Ürün')+' × '+(Number(i.qty??i.quantity)||1)+'</span></div>').join('');return '<article class="rounded-xl border border-slate-700 bg-slate-900 p-4 shadow"><div class="flex items-start justify-between gap-3"><div><div class="text-[11px] text-slate-400">'+htmlEscape(o.table||'')+'</div><h2 class="mt-1 text-xl font-black">Sipariş #'+htmlEscape(o.orderNo)+'</h2></div><span class="rounded border px-2 py-1 text-xs font-bold '+color+'">'+(statusText[o.status]||'Sipariş alındı')+'</span></div>'+ (itemsHtml ? '<div class=\"mt-3 rounded-lg border border-slate-800 bg-slate-950 p-3\"><div class=\"mb-1 text-[11px] font-bold text-slate-400\">Sipariş ürünleri</div>'+itemsHtml+'</div>' : '') + '<div class=\"mt-4 rounded-lg bg-slate-950 p-3 text-center text-sm font-bold text-cyan-200\">'+aheadText+'</div></article>';}).join('');}
+  function render(){if(!host)return;const query=(document.getElementById('tracking-board-search')?.value||'').trim().toLocaleLowerCase('tr-TR');const selectedOrders=orders.filter(o=>(selected==='delivered'?o.status==='completed':o.status!=='completed')).filter(o=>!query||[o.orderNo,o.table,o.status].join(' ').toLocaleLowerCase('tr-TR').includes(query));const active=orders.filter(o=>o.status!=='completed').sort((a,b)=>a.createdAt-b.createdAt);if(!selectedOrders.length){host.innerHTML='<div class="rounded-xl border border-slate-700 bg-slate-900 p-8 text-center text-sm text-slate-400 sm:col-span-2">Bu listede sipariş bulunmuyor.</div>';return;}host.innerHTML=selectedOrders.map(o=>{const ahead=active.findIndex(x=>x.id===o.id);const aheadText=o.status==='completed'?'Teslim edildi':ahead<=0?'Önünüzde 0 sipariş var':('Önünüzde '+ahead+' sipariş var');const color=['new','accepted'].includes(o.status)?'text-amber-300 border-amber-500/40 bg-amber-500/10':o.status==='preparing'?'text-sky-300 border-sky-500/40 bg-sky-500/10':o.status==='ready'?'text-emerald-300 border-emerald-500/40 bg-emerald-500/10':'text-slate-300 border-slate-600 bg-slate-700';const itemsHtml=(Array.isArray(o.items)?o.items:[]).map(i=>'<div class=\"flex justify-between gap-2 border-b border-slate-800/50 py-1 text-xs\"><span>'+htmlEscape(i.name||i.product?.name||i.urunAdi||'Ürün')+' × '+(Number(i.qty??i.quantity)||1)+'</span></div>').join('');return '<article class="rounded-xl border border-slate-700 bg-slate-900 p-4 shadow"><div class="flex items-start justify-between gap-3"><div><div class="text-[11px] text-slate-400">'+htmlEscape(o.table||'')+'</div><h2 class="mt-1 text-xl font-black">Sipariş #'+htmlEscape(o.orderNo)+'</h2></div><span class="rounded border px-2 py-1 text-xs font-bold '+color+'">'+(statusText[o.status]||'Sipariş alındı')+'</span></div>'+ (itemsHtml ? '<div class=\"mt-3 rounded-lg border border-slate-800 bg-slate-950 p-3\"><div class=\"mb-1 text-[11px] font-bold text-slate-400\">Sipariş ürünleri</div>'+itemsHtml+'</div>' : '') + '<div class=\"mt-4 rounded-lg bg-slate-950 p-3 text-center text-sm font-bold text-cyan-200\">'+aheadText+'</div></article>';}).join('');}
   const htmlEscape=value=>String(value||'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-  try{const api=await wait();unsubscribe=api.subscribeTrackingBoard(data=>{if(data?._error){message.textContent=data._error;return;}if(!data?.settings?.musteriIzlemeAktif){message.textContent='Müşteri sipariş panosu şu anda kapalı.';host.innerHTML='';return;}message.textContent='Sipariş sırası canlı olarak güncelleniyor.';document.getElementById('tracking-board-company').textContent=data.settings.sirketAdi||'Sipariş Sırası';const raw=[];Object.values(data.sales||{}).forEach(x=>{if(!x)return;const id=String(x.saleId||'');const status=(['completed','served','delivered'].includes(String(x.status||'').toLowerCase())||Number(x.completedAt||x.servedAt||x.deliveredAt)>0)?'completed':(['new','preparing','ready'].includes(x.status)?x.status:'new');raw.push({id:'sale:'+id,orderNo:String(x.orderNo||id.slice(-8)),status,createdAt:Number(x.createdAt)||Number((id.match(/\d+/g)||[]).join('').slice(0,13))||Number(x.updatedAt)||Date.now(),table:x.table||'',items:Array.isArray(x.items)?x.items:[]});});Object.values(data.customerOrders||{}).forEach(x=>{if(!x||x.status==='cancelled')return;const id=String(x.id||'');const items=Array.isArray(x.items)?x.items:[];const itemStatuses=items.map(i=>i?.kitchenItemStatus==='completed'?'ready':(i?.kitchenItemStatus||'new'));const itemStatus=itemStatuses.length&&itemStatuses.every(v=>v==='ready')?'ready':itemStatuses.some(v=>v==='preparing'||v==='ready')?'preparing':null;const orderStatus=({new:'new',accepted:'accepted',preparing:'preparing',ready:'ready',served:'completed',completed:'completed',cancelled:'completed'})[x.status]||'new';const status=['served','completed','cancelled'].includes(x.status)?'completed':(itemStatus||orderStatus);raw.push({id:'qr:'+id,orderNo:id.slice(-8),status,createdAt:Number(x.createdAt)||Number(x.updatedAt)||Date.now(),table:x.orderType==='paket'?'Paket servis':(x.table?'Masa '+x.table:''),items});});Object.entries(data.openOrders||{}).forEach(([id,x])=>{if(!x||x.status==='closed')return;const items=Array.isArray(x.items)?x.items:(Array.isArray(x.urunler)?x.urunler:[]);const itemStatuses=items.map(i=>i?.kitchenItemStatus==='completed'?'ready':(i?.kitchenItemStatus||'new'));const itemStatus=itemStatuses.length&&itemStatuses.every(v=>v==='ready')?'ready':itemStatuses.some(v=>v==='preparing'||v==='ready')?'preparing':null;const savedStatus=['new','preparing','ready','completed'].includes(x.kitchenStatus)?x.kitchenStatus:'new';const status=savedStatus==='completed'?'completed':(itemStatus||savedStatus);raw.push({id:'ad:'+id,orderNo:'AD-'+String(id).slice(-8),status,createdAt:Number(x.createdAt)||Number(x.updatedAt)||Date.now(),table:x.masa||'',items});});const dedupe=new Map();raw.forEach(o=>dedupe.set(o.id,o));orders=[...dedupe.values()].sort((a,b)=>a.createdAt-b.createdAt);render();});}
+  try{const api=await wait();unsubscribe=api.subscribeTrackingBoard(data=>{if(data?._error){message.textContent=data._error;return;}if(!data?.settings?.musteriIzlemeAktif){message.textContent='Müşteri sipariş panosu şu anda kapalı.';host.innerHTML='';return;}message.textContent='Sipariş sırası canlı olarak güncelleniyor.';document.getElementById('tracking-board-company').textContent=data.settings.sirketAdi||'Sipariş Sırası';const raw=[];Object.values(data.sales||{}).forEach(x=>{if(!x)return;const id=String(x.saleId||'');const status=(['completed','served','delivered'].includes(String(x.status||'').toLowerCase())||Number(x.completedAt||x.servedAt||x.deliveredAt)>0)?'completed':(['new','accepted','preparing','ready'].includes(String(x.status||'').toLowerCase())?String(x.status).toLowerCase():'new');raw.push({id:'sale:'+id,orderNo:String(x.orderNo||id.slice(-8)),status,createdAt:Number(x.createdAt)||Number((id.match(/\d+/g)||[]).join('').slice(0,13))||Number(x.updatedAt)||Date.now(),table:x.table||'',items:Array.isArray(x.items)?x.items:[]});});Object.values(data.customerOrders||{}).forEach(x=>{if(!x||x.status==='cancelled')return;const id=String(x.id||'');const items=Array.isArray(x.items)?x.items:[];const itemStatuses=items.map(i=>i?.kitchenItemStatus==='completed'?'ready':(i?.kitchenItemStatus||'new'));const itemStatus=itemStatuses.length&&itemStatuses.every(v=>v==='ready')?'ready':itemStatuses.some(v=>v==='preparing'||v==='ready')?'preparing':null;const explicitStatus=String(x.status||'new').toLowerCase();const orderStatus=({new:'new',accepted:'accepted',preparing:'preparing',ready:'ready',served:'completed',completed:'completed',delivered:'completed',cancelled:'completed'})[explicitStatus]||'new';const status=explicitStatus==='new'?(itemStatus||'new'):orderStatus;raw.push({id:'qr:'+id,orderNo:id.slice(-8),status,createdAt:Number(x.createdAt)||Number(x.updatedAt)||Date.now(),table:x.orderType==='paket'?'Paket servis':(x.table?'Masa '+x.table:''),items});});Object.entries(data.openOrders||{}).forEach(([id,x])=>{if(!x||x.status==='closed')return;const items=Array.isArray(x.items)?x.items:(Array.isArray(x.urunler)?x.urunler:[]);const itemStatuses=items.map(i=>i?.kitchenItemStatus==='completed'?'ready':(i?.kitchenItemStatus||'new'));const itemStatus=itemStatuses.length&&itemStatuses.every(v=>v==='ready')?'ready':itemStatuses.some(v=>v==='preparing'||v==='ready')?'preparing':null;const savedStatus=['new','preparing','ready','completed'].includes(x.kitchenStatus)?x.kitchenStatus:'new';const status=savedStatus==='completed'?'completed':(itemStatus||savedStatus);raw.push({id:'ad:'+id,orderNo:'AD-'+String(id).slice(-8),status,createdAt:Number(x.createdAt)||Number(x.updatedAt)||Date.now(),table:x.masa||'',items});});const dedupe=new Map();raw.forEach(o=>dedupe.set(o.id,o));orders=[...dedupe.values()].sort((a,b)=>a.createdAt-b.createdAt);render();});}
   catch(e){message.textContent=e.message||'Müşteri izleme ekranı açılamadı.';}
   window.addEventListener('pagehide',()=>{try{unsubscribe?.();}catch(_){}});
  });
