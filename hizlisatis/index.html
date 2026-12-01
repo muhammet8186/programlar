@@ -240,11 +240,52 @@ window.KOD_ICI_FIREBASE_AYARLARI = {
                 const root = customerParams.get('root') || 'hizli_pos';
                 const period = customerParams.get('period') || 'varsayilan';
                 let state = { sales: {}, customerOrders: {}, openOrders: {}, settings: {} };
+                let stopped = false, pollBusy = false, lastPayload = '';
                 const emit = () => callback(state);
                 const paths = { sales:'satis_takip', customerOrders:'musteri_siparisleri', openOrders:'acik_adisyonlar' };
-                const unsubs = Object.entries(paths).map(([key,path]) => onValue(ref(db, `${root}/${period}/${path}`), snap => { state={...state,[key]:snap.exists()?(snap.val()||{}):{}}; emit(); }, error => callback({_error:error.message||'Siparişler okunamadı.'})));
-                unsubs.push(onValue(ref(db, `${root}/ayarlar`), snap => { state={...state,settings:snap.exists()?(snap.val()||{}):{}}; emit(); }, error => callback({_error:error.message||'Ayarlar okunamadı.'})));
-                return () => unsubs.forEach(unsub=>unsub());
+                const refs = Object.fromEntries(Object.entries(paths).map(([key,path]) => [key, ref(db, `${root}/${period}/${path}`)]));
+                const settingsRef = ref(db, `${root}/ayarlar`);
+                // Ana yöntem Firebase onValue canlı dinleyicisidir.
+                const unsubs = Object.entries(refs).map(([key,nodeRef]) => onValue(nodeRef, snap => {
+                    state={...state,[key]:snap.exists()?(snap.val()||{}):{}};
+                    emit();
+                }, error => callback({_error:error.message||'Siparişler okunamadı.'})));
+                unsubs.push(onValue(settingsRef, snap => {
+                    state={...state,settings:snap.exists()?(snap.val()||{}):{}};
+                    emit();
+                }, error => callback({_error:error.message||'Ayarlar okunamadı.'})));
+
+                // Bazı mobil tarayıcı/ağ koşullarında uzun süre açık kalan onValue
+                // bağlantısı sessizce güncel kalmayabiliyor. Bu durumda sunucudan
+                // kısa aralıkla okuma yaparak panoyu otomatik toparla; sayfa yenileme gerekmesin.
+                const refreshFromServer = async () => {
+                    if (stopped || pollBusy || typeof get !== 'function') return;
+                    pollBusy = true;
+                    try {
+                        const entries = await Promise.all([
+                            ...Object.entries(refs).map(async ([key,nodeRef]) => [key, await get(nodeRef)]),
+                            get(settingsRef).then(snap => ['settings', snap])
+                        ]);
+                        if (stopped) return;
+                        const next = { ...state };
+                        for (const [key, snap] of entries) next[key] = snap.exists() ? (snap.val() || {}) : {};
+                        const signature = JSON.stringify(next);
+                        if (signature !== lastPayload) {
+                            lastPayload = signature;
+                            state = next;
+                            emit();
+                        }
+                    } catch (error) {
+                        console.warn('Müşteri izleme otomatik yenileme hatası:', error);
+                    } finally { pollBusy = false; }
+                };
+                refreshFromServer();
+                const pollTimer = setInterval(refreshFromServer, 2500);
+                return () => {
+                    stopped = true;
+                    clearInterval(pollTimer);
+                    unsubs.forEach(unsub => { try { unsub(); } catch (_) {} });
+                };
             }
         };
 
@@ -4966,17 +5007,35 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                         new Promise((_, reject) => setTimeout(() => reject(new Error('Firebase kullanıcı sorgusu zaman aşımına uğradı. Bağlantınızı kontrol edip tekrar deneyin.')), 5000))
                     ]);
                 } catch (bulutHatasi) {
-                    console.warn('Firebase kullanıcı doğrulaması yapılamadı:', bulutHatasi);
-                    onayModaliniGoster('Firebase bağlantısı doğrulanamadı', 'Çevrimiçisiniz ancak güncel kullanıcı bilgileri Firebase’den alınamadı. Eski cihaz şifresiyle giriş yapılmadı. Bağlantıyı kontrol edip tekrar deneyin veya internet yoksa çevrimdışı deneyin.', null, true);
+                    // navigator.onLine yalnızca ağ arayüzünün bağlı olduğunu bildirir;
+                    // internet/Firebase erişimi olmayabilir. Bulut sorgusu zaman aşımına
+                    // uğrarsa son başarılı yerel kullanıcı kopyasıyla çevrimdışı girişe izin ver.
+                    console.warn('Firebase kullanıcı doğrulaması yapılamadı; çevrimdışı önbellek deneniyor:', bulutHatasi);
+                    const cevrimdisiOnbellek = yedekYerelKullanicilar.length ? yedekYerelKullanicilar : anaYerelKullanicilar;
+                    const yerelEslesme = kullaniciylaEsles(cevrimdisiOnbellek);
+                    if (!yerelEslesme) {
+                        onayModaliniGoster('Çevrimdışı giriş yapılamadı', 'Firebase bağlantısı kurulamadı ve bu cihazda girilen kullanıcı için kayıtlı bir çevrimdışı giriş bilgisi bulunamadı. İnternet bağlantısını kontrol edin veya daha önce çevrimiçiyken bu cihazda oturum açın.', null, true);
+                        return;
+                    }
+                    kullaniciKayitlari = cevrimdisiOnbellek;
+                    sistemKullanicilari = cevrimdisiOnbellek;
+                    eslesenKullanici = yerelEslesme;
+                }
+                if (!eslesenKullanici && bulutSonucu && bulutSonucu.ok) {
+                    // Bulut sorgusu başarılıysa kullanıcı listesi günceldir; eski önbellek
+                    // bilgileriyle bulutta bulunmayan bir hesabın girişine izin verme.
+                    kullaniciKayitlari = Array.isArray(bulutSonucu.users) ? bulutSonucu.users : [];
+                    sistemKullanicilari = kullaniciKayitlari;
+                    eslesenKullanici = kullaniciylaEsles(kullaniciKayitlari);
+                } else if (bulutSonucu && !bulutSonucu.ok && !eslesenKullanici) {
+                    onayModaliniGoster('Firebase bağlantısı doğrulanamadı', bulutSonucu.reason || 'Güncel kullanıcı bilgileri alınamadı. Tekrar deneyin.', null, true);
                     return;
                 }
-                if (!bulutSonucu || !bulutSonucu.ok) {
-                    onayModaliniGoster('Firebase bağlantısı doğrulanamadı', bulutSonucu?.reason || 'Güncel kullanıcı bilgileri alınamadı. Tekrar deneyin.', null, true);
-                    return;
+                if (bulutSonucu && bulutSonucu.ok) {
+                    kullaniciKayitlari = Array.isArray(bulutSonucu.users) ? bulutSonucu.users : [];
+                    sistemKullanicilari = kullaniciKayitlari;
+                    eslesenKullanici = kullaniciylaEsles(kullaniciKayitlari);
                 }
-                kullaniciKayitlari = Array.isArray(bulutSonucu.users) ? bulutSonucu.users : [];
-                sistemKullanicilari = kullaniciKayitlari;
-                eslesenKullanici = kullaniciylaEsles(kullaniciKayitlari);
             } else {
                 // Çevrimdışı girişte yalnızca son başarılı Firebase senkronizasyonundan
                 // kalan yerel kullanıcı önbelleği kullanılır.
@@ -6914,7 +6973,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                     }
                     if (variable === 'urunler' || variable === 'kategorilerListesi') { kategoriListesiniGuncelle(); kategorileriOlustur(); urunleriGoster(); }
                     if (variable === 'musteriler') { try { borclularTablosunuGuncelle(); } catch (_) {} }
-                    if (variable === 'satisGecmisi' || variable === 'acikAdisyonlar') { try { gecmisTablosunuGuncelle(); kasaEkraniniGuncelle(); adisyonlariGoster(); mutfakEkraniniGuncelle(); } catch (_) {} }
+                    if (variable === 'satisGecmisi' || variable === 'acikAdisyonlar') { try { gecmisTablosunuGuncelle(); kasaEkraniniGuncelle(); adisyonlariGoster(); mutfakEkraniniGuncelle(); garsonEkraniniGuncelle(); } catch (e) { console.error('Müşteri izleme paneli canlı yenilenemedi:', e); } }
                     if (variable === 'kasaHareketleri' || variable === 'kasaHesaplari') { try { kasaHesaplariniCiz(); kasaEkraniniGuncelle(); } catch (_) {} }
                     if (variable === 'bekleyenSepetler') bekleyenSepetSayisiniGuncelle();
                 }, error => console.error(`${cloudKey} canlı eşitleme hatası:`, error)));
@@ -6927,6 +6986,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 musteriSiparisYeniKayitlariniKontrolEt(customerOrderRecords);
                 try { localStorage.setItem('pos_customer_orders_cache_v1', JSON.stringify(customerOrderRecords)); } catch (_) {}
                 musteriSiparisleriniGoster();
+                garsonEkraniniGuncelle();
             }, error => console.error('Müşteri siparişleri canlı eşitleme hatası:', error)));
             firebaseLiveSyncUnsubscribers.push(window.dbOnValue(window.dbRef(window.database, `${root}/sistem_kullanicilari`), snap => {
                 if (!snap.exists()) return;
@@ -7557,6 +7617,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 musteriSiparisYeniKayitlariniKontrolEt(customerOrderRecords);
                 try { localStorage.setItem('pos_customer_orders_cache_v1', JSON.stringify(customerOrderRecords)); } catch (_) {}
                 musteriSiparisleriniGoster();
+                garsonEkraniniGuncelle();
             }, err => { console.error('Müşteri siparişleri dinlenemedi:', err); customerOrderListenerBound = false; });
         }
         // Müşteri sipariş fişleri: yazdırma ve yeni sipariş otomatik yazdırma.
@@ -7802,10 +7863,17 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
         }
 
         async function musteriSiparisKaydiniYaz(id, changes) {
-            if (!sistemAyarlari.firebaseAktif || !window.firebaseReady || !window.database || !window.dbSet) { onayModaliniGoster('Firebase gerekli','Müşteri telefonlarından gelen siparişleri cihazlar arasında takip etmek için Ayarlar bölümünde Firebase eşitlemesini açın.',null,true); return false; }
+            if (!sistemAyarlari.firebaseAktif || !window.firebaseReady || !window.database || !window.dbUpdate || !window.dbRef) { onayModaliniGoster('Firebase gerekli','Müşteri telefonlarından gelen siparişleri cihazlar arasında takip etmek için Ayarlar bölümünde Firebase eşitlemesini açın.',null,true); return false; }
             const path=`${kokDugumGetir()}/${aktifDonemId}/musteri_siparisleri/${id}`;
-            const old=customerOrderRecords.find(o=>String(o.id)===String(id)); if(!old)return false;
-            await window.dbUpdate(window.dbRef(window.database,path),{...changes,updatedAt:Date.now()}); return true;
+            const index=customerOrderRecords.findIndex(o=>String(o.id)===String(id)); if(index<0)return false;
+            const stamp=Date.now();
+            // Yalnızca değişen alanları yaz: tüm sipariş nesnesini göndermek diğer
+            // cihazdaki eşzamanlı ürün/tahsilat güncellemelerini ezebilir.
+            await window.dbUpdate(window.dbRef(window.database,path),{...changes,updatedAt:stamp});
+            customerOrderRecords[index]={...customerOrderRecords[index],...changes,updatedAt:stamp};
+            try { localStorage.setItem('pos_customer_orders_cache_v1',JSON.stringify(customerOrderRecords)); } catch (_) {}
+            musteriSiparisleriniGoster();
+            return true;
         }
         async function musteriSiparisiniUstlen(id) {
             const o=customerOrderRecords.find(x=>String(x.id)===String(id)); if(!o)return;
@@ -8012,6 +8080,40 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
             ['active','all'].forEach(k => { const b=document.getElementById('kitchen-filter-'+k); if(b) b.className='px-3 py-1.5 rounded text-xs font-bold '+(mutfakFiltre===k?'bg-emerald-600 text-white':'bg-slate-800 text-slate-300'); });
             mutfakEkraniniGuncelle();
         }
+        // Açık adisyon mutfak durumunu Firebase'e doğrudan yaz.
+        // Genel veri kaydının gecikmesine bağlı kalmadan müşteri izleme onValue dinleyicisini tetikler.
+        async function acikAdisyonFirebaseGuncelle(adisyonId, changes) {
+            if (!sistemAyarlari.firebaseAktif || !window.firebaseReady || !window.database || !window.dbTransaction || !window.dbRef) return false;
+            const path = `${kokDugumGetir()}/${aktifDonemId}/acik_adisyonlar`;
+            const result = await window.dbTransaction(window.dbRef(window.database, path), current => {
+                if (!current) return;
+                if (Array.isArray(current)) {
+                    const rows = current.slice();
+                    const index = rows.findIndex(a => a && String(a.id) === String(adisyonId));
+                    if (index < 0) return;
+                    rows[index] = { ...rows[index], ...changes };
+                    return rows;
+                }
+                if (typeof current === 'object') {
+                    const rows = { ...current };
+                    const key = Object.keys(rows).find(k => rows[k] && String(rows[k].id) === String(adisyonId));
+                    if (key === undefined) return;
+                    rows[key] = { ...rows[key], ...changes };
+                    return rows;
+                }
+                return;
+            });
+            if (!result.committed) throw new Error('Adisyon değişikliği Firebase tarafından kaydedilmedi.');
+            const saved = result.snapshot?.val();
+            const savedRows = Array.isArray(saved) ? saved : (saved && typeof saved === 'object' ? Object.values(saved) : []);
+            const savedOrder = savedRows.find(a => a && String(a.id) === String(adisyonId));
+            if (!savedOrder) throw new Error('Güncellenen adisyon Firebase yanıtında bulunamadı.');
+            acikAdisyonlar = savedRows;
+            firebaseSyncBaseline.acik_adisyonlar = JSON.parse(JSON.stringify(savedRows));
+            try { localStorage.setItem('pos_open_adisyon_v1', JSON.stringify(savedRows)); } catch (_) {}
+            return savedOrder;
+        }
+
         async function mutfakKategoriTeslimEt(orderId, category) {
             const id = String(orderId);
             const kategori = String(category || '').trim();
@@ -8059,6 +8161,15 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                     mutfakEkraniniGuncelle(); return;
                 }
             }
+            if (id.startsWith('AD-') && sistemAyarlari.firebaseAktif) {
+                try {
+                    await acikAdisyonFirebaseGuncelle(id.slice(3), { items: source.items, kitchenCategoryDelivered: source.kitchenCategoryDelivered, kitchenStatus: source.kitchenStatus || 'ready', kitchenCompletedAt: source.kitchenCompletedAt || 0, updatedAt: stamp, kitchenUpdatedAt: stamp });
+                } catch (error) {
+                    selectedCategories.forEach(name => { delete source.kitchenCategoryDelivered[name]; });
+                    onayModaliniGoster('Adisyon teslimi kaydedilemedi', error.message || 'Firebase bağlantısını kontrol edin.', null, true);
+                    mutfakEkraniniGuncelle(); return;
+                }
+            }
             durumuKaydet();
             mutfakEkraniniGuncelle();
             garsonEkraniniGuncelle();
@@ -8082,6 +8193,10 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 if (!ad || !tamamla(ad.items)) { islemBildirimiGoster('Önce tüm ürünler hazır olmalı.', 'error'); return; }
                 ad.kitchenStatus = 'completed';
                 ad.kitchenCompletedAt = stamp;
+                if (sistemAyarlari.firebaseAktif) {
+                    try { await acikAdisyonFirebaseGuncelle(ad.id, { items: ad.items, kitchenStatus: 'completed', kitchenCompletedAt: stamp, kitchenUpdatedAt: stamp, updatedAt: stamp }); }
+                    catch (error) { onayModaliniGoster('Adisyon teslimi kaydedilemedi', error.message || 'Firebase bağlantısını kontrol edin.', null, true); return; }
+                }
             } else if (id.startsWith('MUS-')) {
                 const order = (customerOrderRecords || []).find(o => String(o.id) === id);
                 if (!order || !tamamla(order.items)) { islemBildirimiGoster('Önce tüm ürünler hazır olmalı.', 'error'); return; }
@@ -8127,6 +8242,24 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                     ? 'ready'
                     : adisyonItemStatuses.some(value => value === 'preparing' || value === 'ready') ? 'preparing' : 'new';
                 ad.kitchenUpdatedAt = stamp;
+                if (sistemAyarlari.firebaseAktif) {
+                    try {
+                        // Bu dalda adisyonId değişkeni tanımlı değil; gerçek kimlik AD- öneki
+                        // çıkarıldıktan sonra bulunan ad.id değeridir. Yanlış kimlik nedeniyle
+                        // Firebase yazımı hiç gerçekleşmiyor ve panel ancak elle yenilenince değişiyordu.
+                        const savedAdisyon = await acikAdisyonFirebaseGuncelle(ad.id, {
+                            items: ad.items,
+                            kitchenStatus: ad.kitchenStatus,
+                            kitchenUpdatedAt: stamp,
+                            updatedAt: stamp,
+                            kitchenCategoryDelivered: ad.kitchenCategoryDelivered || {}
+                        });
+                        if (!savedAdisyon) throw new Error('Adisyon durumu Firebase’e kaydedilemedi.');
+                    } catch (error) {
+                        onayModaliniGoster('Adisyon ürün durumu kaydedilemedi', error.message || 'Firebase bağlantısını kontrol edin.', null, true);
+                        mutfakEkraniniGuncelle(); return;
+                    }
+                }
                 // Tüm Siparişler'den teslim edilmiş adisyon yeniden açılırsa,
                 // ilgili kategorinin teslim bayrağını kaldır; ürünler tekrar hazır
                 // olduğunda Teslim Edildi butonu yeniden görünsün.
@@ -8219,28 +8352,67 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
             islemBildirimiGoster('Ürün durumu güncellendi: ' + mutfakDurumMetni(status));
         }
 
-        function mutfakDurumunuDegistir(id, status) {
+        async function mutfakDurumunuDegistir(id, status) {
             if (!['new','preparing','ready','completed'].includes(status)) return;
             const idText = String(id);
+            const stamp = Date.now();
             if (idText.startsWith('AD-')) {
-                const ad = (acikAdisyonlar || []).find(a => String(a.id) === idText.slice(3));
-                if (!ad) return;
-                ad.kitchenStatus = status; ad.kitchenUpdatedAt = Date.now(); ad['kitchen'+status.charAt(0).toUpperCase()+status.slice(1)+'At'] = Date.now();
+                const adisyonId = idText.slice(3);
+                const localIndex = (acikAdisyonlar || []).findIndex(a => String(a.id) === adisyonId);
+                if (localIndex < 0) return;
+                const statusFields = { kitchenStatus: status, kitchenUpdatedAt: stamp, updatedAt: stamp, updatedLabel: new Date(stamp).toLocaleString('tr-TR') };
+                statusFields['kitchen' + status.charAt(0).toUpperCase() + status.slice(1) + 'At'] = stamp;
+                try {
+                    if (sistemAyarlari.firebaseAktif && window.firebaseReady && window.database && window.dbTransaction && window.dbRef) {
+                        const path = `${kokDugumGetir()}/${aktifDonemId}/acik_adisyonlar`;
+                        const result = await window.dbTransaction(window.dbRef(window.database, path), current => {
+                            const rows = Array.isArray(current) ? current.slice() : (current && typeof current === 'object' ? Object.values(current) : []);
+                            const index = rows.findIndex(a => a && String(a.id) === adisyonId);
+                            if (index < 0) return;
+                            rows[index] = { ...rows[index], ...statusFields };
+                            return rows;
+                        });
+                        if (!result.committed) throw new Error('Adisyon durumu Firebase tarafından kaydedilmedi.');
+                        const savedRows = Array.isArray(result.snapshot?.val()) ? result.snapshot.val() : [];
+                        if (!savedRows.some(a => a && String(a.id) === adisyonId)) throw new Error('Güncellenen adisyon Firebase yanıtında bulunamadı.');
+                        acikAdisyonlar = savedRows;
+                        firebaseSyncBaseline.acik_adisyonlar = JSON.parse(JSON.stringify(savedRows));
+                        try { localStorage.setItem('pos_open_adisyon_v1', JSON.stringify(savedRows)); } catch (_) {}
+                    } else {
+                        acikAdisyonlar[localIndex] = { ...acikAdisyonlar[localIndex], ...statusFields };
+                        durumuKaydet();
+                    }
+                } catch (err) {
+                    console.error('Adisyon mutfak durumu Firebase’e yazılamadı:', err);
+                    onayModaliniGoster('Adisyon durumu kaydedilemedi', err.message || 'Firebase bağlantısını kontrol edin.', null, true);
+                    return;
+                }
             } else if (idText.startsWith('MUS-')) {
                 const mapped = status === 'completed' ? 'served' : status;
-                musteriSiparisKaydiniYaz(idText, { status: mapped, ...(status !== 'new' ? { assignedWaiter: (customerOrderRecords.find(o=>String(o.id)===idText)?.assignedWaiter || aktifKullaniciAdi || 'Personel') } : {}) })
-                    .then(saved => { if(!saved)throw new Error('Müşteri siparişi Firebase’e kaydedilemedi.'); mutfakEkraniniGuncelle(); musteriSiparisleriniGoster(); garsonEkraniniGuncelle(); })
-                    .catch(err => { console.error('Müşteri sipariş mutfak durumu kaydedilemedi:',err); onayModaliniGoster('Mutfak durumu kaydedilemedi',err.message||'Bağlantıyı kontrol edin.',null,true); mutfakEkraniniGuncelle(); });
-                return;
+                try {
+                    const saved = await musteriSiparisKaydiniYaz(idText, {
+                        status: mapped,
+                        ...(status === 'completed' ? { servedAt: stamp } : { servedAt: null }),
+                        kitchenUpdatedAt: stamp,
+                        ...(status !== 'new' ? { assignedWaiter: (customerOrderRecords.find(o=>String(o.id)===idText)?.assignedWaiter || aktifKullaniciAdi || 'Personel') } : {})
+                    });
+                    if (!saved) throw new Error('Müşteri siparişi Firebase’e kaydedilemedi.');
+                } catch (err) {
+                    console.error('Müşteri sipariş mutfak durumu kaydedilemedi:', err);
+                    onayModaliniGoster('Mutfak durumu kaydedilemedi', err.message || 'Firebase bağlantısını kontrol edin.', null, true);
+                    return;
+                }
             } else {
                 const sale = (satisGecmisi || []).find(s => String(s.id) === idText); if (!sale) return;
-                sale.kitchenStatus = status; sale['kitchen'+status.charAt(0).toUpperCase()+status.slice(1)+'At'] = Date.now();
+                sale.kitchenStatus = status; sale.kitchenUpdatedAt = stamp; sale['kitchen'+status.charAt(0).toUpperCase()+status.slice(1)+'At'] = stamp;
                 if (sale.id && window.firebaseReady && window.dbSet && window.dbRef && window.database) {
                     sale.trackingToken = String(sale.id);
-                    window.dbSet(window.dbRef(window.database, `${kokDugumGetir()}/${aktifDonemId}/satis_takip/${sale.id}`), { saleId:String(sale.id), orderNo:String(sale.id).slice(-6), status, createdAt:Number(sale.createdAt)||Number((String(sale.id).match(/\d{10,}/)||[])[0])||Date.now(), updatedAt:Date.now(), table:String(sale.masa||''), company:sistemAyarlari.sirketAdi || 'Sipariş Takibi', items:Array.isArray(sale.items)?sale.items:[] }).catch(err => console.warn('Satış takip durumu güncellenemedi:', err));
+                    window.dbSet(window.dbRef(window.database, `${kokDugumGetir()}/${aktifDonemId}/satis_takip/${sale.id}`), { saleId:String(sale.id), orderNo:String(sale.id).slice(-6), status, createdAt:Number(sale.createdAt)||Number((String(sale.id).match(/\d{10,}/)||[])[0])||stamp, updatedAt:stamp, table:String(sale.masa||''), company:sistemAyarlari.sirketAdi || 'Sipariş Takibi', items:Array.isArray(sale.items)?sale.items:[] }).catch(err => console.warn('Satış takip durumu güncellenemedi:', err));
                 }
+                durumuKaydet();
             }
-            durumuKaydet(); adisyonlariGoster(); mutfakEkraniniGuncelle(); garsonEkraniniGuncelle(); islemBildirimiGoster('Mutfak durumu: ' + mutfakDurumMetni(status));
+            adisyonlariGoster(); mutfakEkraniniGuncelle(); garsonEkraniniGuncelle();
+            islemBildirimiGoster('Mutfak durumu: ' + mutfakDurumMetni(status));
         }
         function mutfakFisHTML(s) {
             const width = Number(sistemAyarlari.fisKagitGenisligi || localStorage.getItem('pos_receipt_paper_width_v1')) === 80 ? 80 : 58;
@@ -9443,7 +9615,12 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
             }) : active;
             if (!gorunenAdisyonlar.length) { list.innerHTML = '<div class="theme-card rounded-lg border border-slate-700 p-4 text-sm text-slate-400">Aramanızla eşleşen açık adisyon bulunamadı.</div>'; return; }
             list.innerHTML = gorunenAdisyonlar.slice().sort((a,b) => (b.updatedAt||b.createdAt||0)-(a.updatedAt||a.createdAt||0)).map(a => {
-                const lines = (a.items || []).map(i => `<div class="flex justify-between gap-2 text-xs py-1 border-b border-slate-700/60"><span class="min-w-0 truncate">${htmlGuvenli(i.product?.name || 'Ürün')} × ${Number(i.qty)||0}</span><span class="whitespace-nowrap">${adisyonPara((Number(i.product?.price)||0)*(Number(i.qty)||0))}</span></div>`).join('');
+                const lines = (a.items || []).map(i => {
+                    const itemStatus = i.kitchenItemStatus || 'new';
+                    const itemStatusLabel = ({new:'Yeni',accepted:'Onaylandı',preparing:'Hazırlanıyor',ready:'Hazır',completed:'Teslim Edildi',served:'Teslim Edildi'})[itemStatus] || 'Yeni';
+                    const itemStatusClass = ({new:'bg-red-500/15 text-red-300 border-red-500/30',accepted:'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',preparing:'bg-amber-500/15 text-amber-300 border-amber-500/30',ready:'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',completed:'bg-slate-700 text-slate-300 border-slate-600',served:'bg-slate-700 text-slate-300 border-slate-600'})[itemStatus] || 'bg-red-500/15 text-red-300 border-red-500/30';
+                    return `<div class="flex flex-wrap items-center justify-between gap-2 text-xs py-2 border-b border-slate-700/60 last:border-b-0"><div class="min-w-0 flex-1"><span class="break-words">${htmlGuvenli(i.product?.name || i.name || 'Ürün')} × ${Number(i.qty)||0}</span><span class="inline-flex ml-2 align-middle rounded border px-2 py-0.5 text-[10px] font-bold ${itemStatusClass}">${itemStatusLabel}</span></div><span class="whitespace-nowrap text-slate-300">${adisyonPara((Number(i.product?.price ?? i.price)||0)*(Number(i.qty)||0))}</span></div>`;
+                }).join('');
                 const kitchenStatus = a.kitchenStatus || 'new';
                 const adTotal = adisyonToplam(a), adPaid = Math.min(adTotal, Math.max(0, Number(a.paidAmount)||0)), adRemaining = Math.max(0, adTotal-adPaid);
                 const paymentLabel = adRemaining <= 0.009 ? 'Ödendi' : adPaid > 0 ? 'Kısmi ödendi' : 'Ödenmedi';
