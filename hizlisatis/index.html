@@ -6973,7 +6973,7 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                     }
                     if (variable === 'urunler' || variable === 'kategorilerListesi') { kategoriListesiniGuncelle(); kategorileriOlustur(); urunleriGoster(); }
                     if (variable === 'musteriler') { try { borclularTablosunuGuncelle(); } catch (_) {} }
-                    if (variable === 'satisGecmisi' || variable === 'acikAdisyonlar') { try { gecmisTablosunuGuncelle(); kasaEkraniniGuncelle(); adisyonlariGoster(); mutfakEkraniniGuncelle(); garsonEkraniniGuncelle(); } catch (e) { console.error('Müşteri izleme paneli canlı yenilenemedi:', e); } }
+                    if (variable === 'satisGecmisi' || variable === 'acikAdisyonlar') { try { gecmisTablosunuGuncelle(); kasaEkraniniGuncelle(); adisyonlariGoster(); mutfakEkraniniGuncelle(); garsonEkraniniGuncelle(); const reportSection=document.getElementById('section-reports'); if (variable === 'satisGecmisi' && reportSection && !reportSection.classList.contains('hidden')) raporuGuncelle(); } catch (e) { console.error('Canlı ekran güncellemesi başarısız:', e); } }
                     if (variable === 'kasaHareketleri' || variable === 'kasaHesaplari') { try { kasaHesaplariniCiz(); kasaEkraniniGuncelle(); } catch (_) {} }
                     if (variable === 'bekleyenSepetler') bekleyenSepetSayisiniGuncelle();
                 }, error => console.error(`${cloudKey} canlı eşitleme hatası:`, error)));
@@ -12634,7 +12634,13 @@ le="text-align:center;font-size:19px;font-weight:900;margin:0 0 6px">${htmlGuven
             if (fromEl && !fromEl.value) fromEl.value = todayStr;
             if (toEl && !toEl.value) toEl.value = todayStr;
             const from = fromEl?.value || '0000-00-00', to = toEl?.value || '9999-99-99';
-            return (satisGecmisi || []).filter(s => !satisDurumuIptalMi(s)).filter(s => { const d = raporTarihiniNormalizeEt(s.date || s.timestamp || s.createdAt); return d && d >= from && d <= to; }).sort((a,b) => raporTarihiniNormalizeEt(b.date || b.timestamp || b.createdAt).localeCompare(raporTarihiniNormalizeEt(a.date || a.timestamp || a.createdAt)));
+            const zamanDamgasi = s => {
+                const direct = Number(s?.timestamp || s?.createdAt || s?.updatedAt || 0);
+                if (Number.isFinite(direct) && direct > 0) return direct;
+                const parsed = Date.parse(String(s?.date || ''));
+                return Number.isFinite(parsed) ? parsed : 0;
+            };
+            return (satisGecmisi || []).filter(s => !satisDurumuIptalMi(s)).filter(s => { const d = raporTarihiniNormalizeEt(s.date || s.timestamp || s.createdAt); return d && d >= from && d <= to; }).sort((a,b) => zamanDamgasi(b) - zamanDamgasi(a) || String(b.id || '').localeCompare(String(a.id || '')));
         }
         function raporVerileriniGetir() {
             const allRows = raporTarihAraligiVerileriniGetir();
