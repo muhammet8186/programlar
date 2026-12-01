@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hizli-pos-offline-v74';
+const CACHE_NAME = 'hizlisatis-v118';
 const APP_SHELL = ['./', './index.html', './manifest.webmanifest', './app-icon-192.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
