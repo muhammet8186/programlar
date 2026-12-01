@@ -3479,6 +3479,22 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                         variable === 'kasaHareketleri' ? yerelYuklemeAnlikGoruntusu.kasaHareketleri : variable === 'kasaHesaplari' ? yerelYuklemeAnlikGoruntusu.kasaHesaplari : variable === 'bekleyenSepetler' ? yerelYuklemeAnlikGoruntusu.bekleyenSepetler :
                         variable === 'acikAdisyonlar' ? yerelYuklemeAnlikGoruntusu.acikAdisyonlar : yerelYuklemeAnlikGoruntusu.sistemKullanicilari;
                     const bulut = bulutDizileri[cloudKey] || [];
+                    // Kullanıcı/parola kayıtları normal veri listeleri gibi üç yönlü
+                    // birleştirilmez. Yeni cihazın yerel Admin/1234 varsayılanı aynı
+                    // kullanıcı ID'sine denk gelerek Firebase'deki gerçek parolayı
+                    // ezebilir. Firebase'de kullanıcı varsa tek kaynak buluttur.
+                    if (cloudKey === 'sistem_kullanicilari') {
+                        if (bulut.length) {
+                            sistemKullanicilari = kullanicilariDiziyeCevir(bulut);
+                            kullaniciOnbelleginiSakla(sistemKullanicilari);
+                            firebaseSyncBaseline[cloudKey] = JSON.parse(JSON.stringify(bulut));
+                        } else if (firebaseKullaniciYazmasiEngelli) {
+                            // Mevcut firmada kullanıcı düğümü yok/boş: yerel varsayılanı
+                            // geçerli bulut hesabı gibi kabul etme ve buluta gönderme.
+                            console.warn('Firebase kullanıcı kaydı bulunamadı; yerel varsayılan hesap bulutla birleştirilmedi.');
+                        }
+                        return;
+                    }
                     const taban = Array.isArray(oncekiBaseline?.[cloudKey]) ? oncekiBaseline[cloudKey] : [];
                     // Kategoriler sıralı bir listedir. İlk eşitlemede her iki taraftaki
                     // kategorileri koru; kayıt kimlikleri çakışırsa yerel kayıt önceliklidir.
@@ -3493,7 +3509,6 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                     else if (variable === 'kasaHesaplari') kasaHesaplari = birlesik;
                     else if (variable === 'bekleyenSepetler') bekleyenSepetler = birlesik;
                     else if (variable === 'acikAdisyonlar') acikAdisyonlar = birlesik;
-                    else sistemKullanicilari = birlesik;
                     firebaseSyncBaseline[cloudKey] = JSON.parse(JSON.stringify(bulut));
                 });
                 try {
