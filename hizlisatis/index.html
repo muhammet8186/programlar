@@ -6273,9 +6273,14 @@ body#app-body[data-theme-mode="light"] #sale-detail-edit-modal #sale-edit-close 
                 const el = document.getElementById(id);
                 if (el) el.classList.toggle('hidden', !aktif);
             });
-            document.querySelectorAll('#sales-history-table .receipt-select, #sales-history-table .receipt-row-print-btn').forEach(el => {
-                const cell = el.closest('td');
-                if (cell) cell.classList.toggle('hidden', !aktif);
+            // Yazdırma kapalıysa yalnızca yazdırma kontrollerini gizle.
+            // İşlem butonlarının (İade Et / İptal Et / Geri Al) bulunduğu
+            // ortak tablo hücresini gizlemek diğer butonları da kaybettiriyordu.
+            document.querySelectorAll('#sales-history-table .receipt-select').forEach(el => {
+                el.classList.toggle('hidden', !aktif);
+            });
+            document.querySelectorAll('#sales-history-table .receipt-row-print-btn').forEach(el => {
+                el.classList.toggle('hidden', !aktif);
             });
             const historyPrint = document.getElementById('receipt-history-bulk-print-btn');
             if (historyPrint) historyPrint.classList.toggle('hidden', !aktif);
